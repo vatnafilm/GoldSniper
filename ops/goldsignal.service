@@ -1,0 +1,26 @@
+[Unit]
+Description=GoldSignal (XAUUSD chart, signals and AI Bot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=goldsignal
+Group=goldsignal
+# current -> releases/<sha> (git worktree); data/ is shared and lives in /opt/goldsignal/data
+WorkingDirectory=/opt/goldsignal/current
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+ExecStart=/usr/local/bin/node server/index.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/goldsignal/data
+
+[Install]
+WantedBy=multi-user.target
