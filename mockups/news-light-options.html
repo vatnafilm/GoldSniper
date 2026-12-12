@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="km"><head><meta charset="utf-8"><title>NEWS light options</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#E9EAEC;font:14px Inter,'Kantumruy Pro',system-ui,sans-serif;padding:22px;display:grid;gap:26px}
+.opt{border-radius:22px;padding:22px;display:grid;gap:14px}
+.tl{font:800 15px Inter;display:flex;gap:10px;align-items:center}.tl i{font-style:normal;background:#111;color:#fff;border-radius:8px;padding:3px 10px}
+.row{display:grid;grid-template-columns:1.55fr 1fr;gap:14px}.row2{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+.card{border-radius:18px;padding:18px 20px;display:grid;gap:12px;min-width:0}
+.h{display:flex;justify-content:space-between;font-size:12px}.h b{font-size:14.5px}
+.big{font-size:32px;font-weight:800;letter-spacing:-.5px}
+.sc{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:400px}.sc i{height:9px;border-radius:9px}
+.scl{display:flex;justify-content:space-between;max-width:400px;font-size:10.5px}
+.k4{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.k4 div{border-radius:12px;padding:10px 12px}.k4 span{display:block;font-size:11px}.k4 b{display:block;font-size:14.5px;margin-top:3px}.k4 em{display:block;font-style:normal;font-size:11px;margin-top:3px;line-height:1.4}
+.cd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cd div{border-radius:12px;text-align:center;padding:8px 0}.cd b{display:block;font-size:26px;font-weight:800}.cd span{font-size:11px}
+.k3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.k3 div{border-radius:11px;padding:8px 11px}.k3 span{display:block;font-size:11px}.k3 b{font-size:15px}
+.drv{display:grid;grid-template-columns:1fr 1fr;gap:9px}.drv div{border-radius:12px;padding:10px 12px}.drv b{font-size:12.5px}.drv ul{margin:5px 0 0;padding-left:17px;font-size:12.5px;line-height:1.7}
+.pill{display:inline-block;padding:4px 11px;border-radius:9px;font-weight:700;font-size:13px}
+.rng{position:relative;height:30px}.rng .bar{position:absolute;top:16px;left:0;right:0;height:6px;border-radius:9px}.rng .now{position:absolute;top:8px;left:52%;width:3px;height:22px;border-radius:3px}.rng .t{position:absolute;top:-4px;left:52%;transform:translateX(-50%);font-size:11px;font-weight:700}
+.rl{display:flex;justify-content:space-between;font-size:11.5px}
+p{margin:0;font-size:12.5px;line-height:1.7}
+
+/* A — warm cream & gold (same brand as dark mode) */
+.A{background:#F6F1E7;color:#1B1710}
+.A .card{background:#FFFDF8;border:1px solid #EADFC8;box-shadow:0 8px 24px rgba(120,90,30,.07)}
+.A .h span,.A .k4 span,.A .k3 span,.A .cd span,.A .scl{color:#8A7F6B}
+.A .hero{background:linear-gradient(135deg,#FFF4DC,#FFFDF8 60%);border-color:#EBCB86}
+.A .big{color:#B4690E}.A .sc i{background:#EFE6D3}.A .sc i.on{background:linear-gradient(180deg,#F3B54A,#D98B13);box-shadow:0 3px 10px rgba(217,139,19,.35)}
+.A .k4 div,.A .k3 div,.A .drv div{background:#FBF6EA;border:1px solid #F0E5CD}.A .k4 em{color:#7C7262}
+.A .cd div{background:linear-gradient(180deg,#FFD883,#E3A43A);color:#2A1D05}.A .cd span{color:#5B430F}
+.A .dn{color:#D3263A}.A .up{color:#0E8A5F}.A .wa{color:#B4690E}
+.A .pill{background:#F3EBDA}.A .rng .bar{background:linear-gradient(90deg,#9FDCC4,#EFE6D3 40%,#EFE6D3 60%,#F5B3B9)}.A .rng .now{background:#D98B13}.A .rng .t{color:#B4690E}.A .rl{color:#8A7F6B}
+.A ul{color:#3B3427}
+
+/* B — clean white & black with lime (same as the site's light look) */
+.B{background:#F2F3F5;color:#111316}
+.B .card{background:#fff;border:1px solid #E3E5E8}
+.B .h span,.B .k4 span,.B .k3 span,.B .cd span,.B .scl{color:#6B717C}
+.B .hero{background:#111316;color:#fff;border-color:#111316}.B .hero .h span,.B .hero .k4 span,.B .hero .scl{color:#A3A8B1}
+.B .big{color:#D6F84C}.B .hero .sc i{background:#2A2D33}.B .hero .sc i.on{background:#D6F84C;box-shadow:0 0 12px rgba(214,248,76,.5)}
+.B .hero .k4 div{background:#1C1F24;border:1px solid #2A2D33}.B .hero .k4 em{color:#A3A8B1}
+.B .k3 div,.B .drv div{background:#F6F7F8;border:1px solid #ECEEF0}
+.B .cd div{background:#D6F84C;color:#1C2200}.B .cd span{color:#3D4A0A}
+.B .dn{color:#E5484D}.B .up{color:#2F9E44}.B .hero .dn{color:#FF6B6E}.B .hero .up{color:#4ADE80}.B .wa{color:#D6F84C}
+.B .pill{background:#F0F1F3}.B .rng .bar{background:linear-gradient(90deg,#A7E3B4,#ECEEF0 40%,#ECEEF0 60%,#F6B3B5)}.B .rng .now{background:#111316}.B .rng .t{color:#111316}.B .rl{color:#6B717C}
+.B ul{color:#2F343E}
+</style></head><body>
+
+<section class="opt A">
+  <div class="tl"><i>A</i> ក្រែម និងមាស (ដូច Dark mode តែភ្លឺ)</div>
+  <div class="row">
+    <div class="card hero">
+      <div class="h"><b>ទិសមូលដ្ឋានគ្រឹះ (Fundamental bias)</b><span>ពុ 9 ធ្នូ · 15:42 · AI វិភាគ</span></div>
+      <div class="big">Neutral to Bearish</div>
+      <div><div class="sc"><i></i><i class="on"></i><i></i><i></i><i></i></div><div class="scl"><span>Bearish</span><span>Neutral</span><span>Bullish</span></div></div>
+      <div class="k4"><div><span>រយៈខ្លី · 1–3 ថ្ងៃ</span><b>Neutral, Fed-driven</b><em>ជាប់ចន្លោះ POC 3,756 និង 3,777</em></div><div><span>រយៈមធ្យម · 1–4 សប្តាហ៍</span><b class="dn">Slightly bearish</b><em>បើ Fed តំឡើង ហើយ CPI ខ្ពស់</em></div><div><span>តម្លៃឥឡូវ</span><b>$3,773.85</b><em class="up">+0.56% ថ្ងៃនេះ</em></div><div><span>ភាពមិនច្បាស់លាស់</span><b class="wa">High</b><em>Fed និង CPI ស្អែក</em></div></div>
+    </div>
+    <div class="card">
+      <div class="h"><span>ព័ត៌មានបន្ទាប់ · USD · ឥទ្ធិពលខ្លាំង</span><span>តែទិស · គ្មាន SL/TP</span></div>
+      <div><b style="font-size:19px">Federal Funds Rate</b><div class="h"><span>ព្រ 10 ធ្នូ · 02:00</span></div></div>
+      <div class="cd"><div><b>10</b><span>ម៉ោង</span></div><div><b>15</b><span>នាទី</span></div><div><b>00</b><span>វិនាទី</span></div></div>
+      <div class="k3"><div><span>Forecast</span><b>4.25%</b></div><div><span>Previous</span><b>4.00%</b></div><div><span>Actual</span><b>—</b></div></div>
+    </div>
+  </div>
+  <div class="row2">
+    <div class="card"><div class="h"><b>របាយការណ៍ព្រឹក · ថ្ងៃនេះ</b><span>តាមទិន្នន័យទីផ្សារ</span></div><div><span class="pill">◆ អព្យាក្រឹត</span></div>
+      <div class="rng"><div class="bar"></div><div class="now"></div><div class="t">3,773.85</div></div><div class="rl"><span>Support <b class="up">3,756 – 3,764</b></span><span>3,740 – 3,810</span><span>Resistance <b class="dn">3,774 – 3,778</b></span></div></div>
+    <div class="card"><div class="h"><b>មូលហេតុ</b><span>ព័ត៌មាន និងម៉ាក្រូ</span></div><div class="drv"><div><b class="dn">▼ សង្កត់មាសចុះ</b><ul><li>Fed អាចតំឡើងទៅ 4.25%</li><li>Dollar និង yields ឡើង</li></ul></div><div><b class="up">▲ ទប់មាស</b><ul><li>NFP ខ្សោយ</li><li>CPI m/m រំពឹងចុះ</li></ul></div></div></div>
+  </div>
+</section>
+
+<section class="opt B">
+  <div class="tl"><i>B</i> សស្អាត ខ្មៅ និង Lime (ដូច Light mode ទំព័រផ្សេងៗ)</div>
+  <div class="row">
+    <div class="card hero">
+      <div class="h"><b>ទិសមូលដ្ឋានគ្រឹះ (Fundamental bias)</b><span>ពុ 9 ធ្នូ · 15:42 · AI វិភាគ</span></div>
+      <div class="big">Neutral to Bearish</div>
+      <div><div class="sc"><i></i><i class="on"></i><i></i><i></i><i></i></div><div class="scl"><span>Bearish</span><span>Neutral</span><span>Bullish</span></div></div>
+      <div class="k4"><div><span>រយៈខ្លី · 1–3 ថ្ងៃ</span><b>Neutral, Fed-driven</b><em>ជាប់ចន្លោះ POC 3,756 និង 3,777</em></div><div><span>រយៈមធ្យម · 1–4 សប្តាហ៍</span><b class="dn">Slightly bearish</b><em>បើ Fed តំឡើង ហើយ CPI ខ្ពស់</em></div><div><span>តម្លៃឥឡូវ</span><b>$3,773.85</b><em class="up">+0.56% ថ្ងៃនេះ</em></div><div><span>ភាពមិនច្បាស់លាស់</span><b class="wa">High</b><em>Fed និង CPI ស្អែក</em></div></div>
+    </div>
+    <div class="card">
+      <div class="h"><span>ព័ត៌មានបន្ទាប់ · USD · ឥទ្ធិពលខ្លាំង</span><span>តែទិស · គ្មាន SL/TP</span></div>
+      <div><b style="font-size:19px">Federal Funds Rate</b><div class="h"><span>ព្រ 10 ធ្នូ · 02:00</span></div></div>
+      <div class="cd"><div><b>10</b><span>ម៉ោង</span></div><div><b>15</b><span>នាទី</span></div><div><b>00</b><span>វិនាទី</span></div></div>
+      <div class="k3"><div><span>Forecast</span><b>4.25%</b></div><div><span>Previous</span><b>4.00%</b></div><div><span>Actual</span><b>—</b></div></div>
+    </div>
+  </div>
+  <div class="row2">
+    <div class="card"><div class="h"><b>របាយការណ៍ព្រឹក · ថ្ងៃនេះ</b><span>តាមទិន្នន័យទីផ្សារ</span></div><div><span class="pill">◆ អព្យាក្រឹត</span></div>
+      <div class="rng"><div class="bar"></div><div class="now"></div><div class="t">3,773.85</div></div><div class="rl"><span>Support <b class="up">3,756 – 3,764</b></span><span>3,740 – 3,810</span><span>Resistance <b class="dn">3,774 – 3,778</b></span></div></div>
+    <div class="card"><div class="h"><b>មូលហេតុ</b><span>ព័ត៌មាន និងម៉ាក្រូ</span></div><div class="drv"><div><b class="dn">▼ សង្កត់មាសចុះ</b><ul><li>Fed អាចតំឡើងទៅ 4.25%</li><li>Dollar និង yields ឡើង</li></ul></div><div><b class="up">▲ ទប់មាស</b><ul><li>NFP ខ្សោយ</li><li>CPI m/m រំពឹងចុះ</li></ul></div></div></div>
+  </div>
+</section>
+</body></html>

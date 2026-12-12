@@ -1,0 +1,250 @@
+//@version=6
+// GoldSignal · Strategy D — the same rules the site uses for gold 5m and 15m signals (locked 9 Dec 2026).
+// Put it on an XAUUSD chart set to 5m or 15m. It shows only that chart's own signals.
+//
+//   Base     the GoldSignal engine flips to BUY or SELL (EMA20/50, RSI, MACD, Bollinger mid + higher-timeframe trend)
+//            15m: no signals in the London-close kill zone (New York 10:00-12:00)
+//   Filter   BUY only below the middle of the last 72 one-hour candles, SELL only above it
+//            no "shock" one-minute candle in the last 20 minutes (range >= 3 x ATR60 or body >= 2 x ATR60)
+//            entries 00:30-22:00 UTC Monday-Thursday, Friday until 15:30 UTC
+//   Entry    the signal candle's close
+//   Stop     beyond the signal candle by 0.2 x ATR(5m), at least $10; no trade if wider than 1.5 x ATR(15m)
+//   Exit     TP 1.35R, or after 90 minutes, or on an opposite signal
+//   Limits   one trade at a time, 5 minutes after an exit, at most 8 a day (UTC)
+//
+// Differences from the site (the site follows every 1-minute candle and both timeframes together):
+//   - here the trade is followed candle by candle; if one candle touches both SL and TP, SL counts
+//   - here 5m and 15m are separate: a trade on the other timeframe does not block or close this one
+//   - TradingView prices (OANDA, FXCM...) differ a little from Exness, so a few signals can differ
+indicator("GoldSignal · Strategy D (5m / 15m)", shorttitle = "Strategy D", overlay = true, max_labels_count = 500, max_lines_count = 500)
+
+// ---------- Rules (do not change while the 100-trade test runs) ----------
+TARGET_R  = 1.35
+MAX_MIN   = 90
+MIN_STOP  = 10.0
+STOP_PAD  = 0.2
+MAX_ATR15 = 1.5
+COOL_MIN  = 5
+MAX_DAY   = 8
+
+// ---------- Display ----------
+showSkip  = input.bool(true,  "Show skipped signals (grey ×) with the reason", group = "Display")
+showLines = input.bool(true,  "Show Entry / SL / TP lines", group = "Display")
+showRange = input.bool(true,  "Show the 72h middle line (premium above, discount below)", group = "Display")
+showTable = input.bool(true,  "Show the results table", group = "Display")
+costUsd   = input.float(0.30, "Cost per trade ($, spread)", minval = 0, step = 0.05, group = "Results")
+
+is5    = timeframe.period == "5"
+tfOk   = is5 or timeframe.period == "15"
+tfName = is5 ? "5m" : "15m"
+htfTf  = is5 ? "15" : "60"
+htfMs  = is5 ? 900000 : 3600000
+barsMax = is5 ? 18 : 6
+
+// ---------- Engine: 4 conditions each way ----------
+f_counts() =>
+    float e20 = ta.ema(close, 20)
+    float e50 = ta.ema(close, 50)
+    float r   = ta.rsi(close, 14)
+    [mLine, sLine, h] = ta.macd(close, 12, 26, 9)
+    float mid = ta.sma(close, 20)
+    int nb = (e20 > e50 ? 1 : 0) + (r > 52 and r < 72 ? 1 : 0) + (h > 0 and h > h[1] ? 1 : 0) + (close > mid ? 1 : 0)
+    int ns = (e20 < e50 ? 1 : 0) + (r < 48 and r > 28 ? 1 : 0) + (h < 0 and h < h[1] ? 1 : 0) + (close < mid ? 1 : 0)
+    [nb, ns]
+
+// Higher-timeframe trend: 3 of 4 conditions. Returns [this candle, the one before].
+f_htf() =>
+    [b, s] = f_counts()
+    int t = b >= 3 ? 1 : s >= 3 ? -1 : 0
+    [t, nz(t[1])]
+
+// Only higher-timeframe candles that have closed (the current one only when it closes with this candle).
+[htfNow, htfPrev] = request.security(syminfo.tickerid, htfTf, f_htf(), lookahead = barmerge.lookahead_on)
+int htf = time_close % htfMs == 0 ? htfNow : htfPrev
+
+[nb, ns] = f_counts()
+int score = nb - ns + htf
+int side  = score >= 4 ? 1 : score <= -4 ? -1 : 0
+
+float nyH   = hour(time_close, "America/New_York") + minute(time_close, "America/New_York") / 60.0
+bool  kzOk  = is5 or not (nyH >= 10 and nyH < 12)
+bool  baseSig = tfOk and side != 0 and side != nz(side[1]) and kzOk
+
+// ---------- 72h range (closed 1h candles) ----------
+f_rng() =>
+    float hh = ta.highest(high, 72)
+    float ll = ta.lowest(low, 72)
+    [hh, ll, hh[1], ll[1]]
+[hN, lN, hP, lP] = request.security(syminfo.tickerid, "60", f_rng(), lookahead = barmerge.lookahead_on)
+bool  onHour = time_close % 3600000 == 0
+float rH   = onHour ? hN : hP
+float rL   = onHour ? lN : lP
+float rMid = (rH + rL) / 2
+
+// ---------- ATR of 5m and 15m ----------
+f_atrs() =>
+    float a = ta.atr(14)
+    [a, a[1]]
+[a15N, a15P] = request.security(syminfo.tickerid, "15", f_atrs(), lookahead = barmerge.lookahead_on)
+float a15 = time_close % 900000 == 0 ? a15N : a15P
+float a5  = is5 ? ta.atr(14) : request.security(syminfo.tickerid, "5", ta.atr(14))
+
+// ---------- Shock: any big 1-minute candle in the last 20 minutes ----------
+f_shock() =>
+    float a = ta.atr(60)
+    float s = (high - low >= 3 * a[1]) or (math.abs(close - open) >= 2 * a[1]) ? 1.0 : 0.0
+    ta.highest(s, 20)
+shockArr = request.security_lower_tf(syminfo.tickerid, "1", f_shock())
+float shock20 = array.size(shockArr) > 0 ? array.last(shockArr) : na
+
+// ---------- Session (UTC) ----------
+int   dow     = dayofweek(time_close, "UTC")
+float utcH    = hour(time_close, "UTC") + minute(time_close, "UTC") / 60.0
+float endH    = dow == dayofweek.friday ? 15.5 : 22.0
+bool  inSession = dow >= dayofweek.monday and dow <= dayofweek.friday and utcH >= 0.5 and utcH < endH
+int   dayNow  = int(math.floor(time_close / 86400000.0))
+int   khDay   = int(math.floor((time_close + 7 * 3600000) / 86400000.0))
+
+// ---------- Trade book ----------
+var int   pos      = 0
+var float entryPx  = na
+var float stopPx   = na
+var float tpPx     = na
+var float riskUsd  = na
+var int   entryT   = na
+var int   entryBar = na
+var line  lnEn     = na
+var line  lnSL     = na
+var line  lnTP     = na
+var int   lastExitT = na
+var int   dayKey   = na
+var int   dayCount = 0
+var int   nTrades  = 0
+var int   nWins    = 0
+var float netR     = 0.0
+var float peakR    = 0.0
+var float maxDD    = 0.0
+var int   tdKey    = na
+var int   tdN      = 0
+var float tdR      = 0.0
+
+GREEN = #14D98A
+RED   = #FF3A3A
+
+if barstate.isconfirmed and tfOk
+    // 1. Follow the open trade: SL first, then TP, then an opposite signal, then 90 minutes.
+    if pos != 0 and bar_index > entryBar
+        string res = ""
+        float  px  = na
+        if (pos > 0 and low <= stopPx) or (pos < 0 and high >= stopPx)
+            res := "SL"
+            px  := pos > 0 ? math.min(open, stopPx) : math.max(open, stopPx)
+        else if (pos > 0 and high >= tpPx) or (pos < 0 and low <= tpPx)
+            res := "TP"
+            px  := tpPx
+        else if baseSig and side == -pos
+            res := "FLIP"
+            px  := close
+        else if time_close - entryT >= MAX_MIN * 60000
+            res := "TIME"
+            px  := close
+        if res != ""
+            float r = pos * (px - entryPx) / riskUsd - costUsd / riskUsd
+            nTrades += 1
+            nWins   += r > 0 ? 1 : 0
+            netR    += r
+            peakR   := math.max(peakR, netR)
+            maxDD   := math.max(maxDD, peakR - netR)
+            if na(tdKey) or tdKey != khDay
+                tdKey := khDay
+                tdN   := 0
+                tdR   := 0.0
+            tdN += 1
+            tdR += r
+            label.new(bar_index, px, res + " " + (r >= 0 ? "+" : "") + str.tostring(r, "0.00") + "R", style = label.style_label_left, color = r > 0 ? GREEN : RED, textcolor = color.white, size = size.small)
+            if showLines
+                line.set_x2(lnEn, bar_index)
+                line.set_x2(lnSL, bar_index)
+                line.set_x2(lnTP, bar_index)
+            pos       := 0
+            lastExitT := time_close
+
+    // 2. A new engine signal: check the filters in the site's order.
+    if baseSig
+        int    dir = side
+        string why = ""
+        float  st  = na
+        float  rk  = na
+        if pos != 0
+            why := "busy"
+        else if not na(lastExitT) and time_close - lastExitT <= COOL_MIN * 60000
+            why := "cooldown"
+        else if not na(shock20) and shock20 >= 1
+            why := "shock"
+        else if na(rMid)
+            why := "no range"
+        else if dir > 0 and close > rMid
+            why := "premium"
+        else if dir < 0 and close < rMid
+            why := "discount"
+        else if not inSession
+            why := "session"
+        else if not na(dayKey) and dayKey == dayNow and dayCount >= MAX_DAY
+            why := "day max"
+        else
+            float ext = dir > 0 ? low : high
+            st := ext - dir * STOP_PAD * a5
+            rk := math.abs(close - st)
+            if rk < MIN_STOP
+                st := close - dir * MIN_STOP
+                rk := MIN_STOP
+            if rk > MAX_ATR15 * a15
+                why := "stop wide $" + str.tostring(rk, "0.0")
+        if why == ""
+            pos      := dir
+            entryPx  := close
+            stopPx   := st
+            riskUsd  := rk
+            tpPx     := close + dir * TARGET_R * rk
+            entryT   := time_close
+            entryBar := bar_index
+            if na(dayKey) or dayKey != dayNow
+                dayKey   := dayNow
+                dayCount := 0
+            dayCount += 1
+            string txt = "D " + (dir > 0 ? "BUY" : "SELL") + " " + tfName + "\n" + str.tostring(close, "0.00") + "\nSL $" + str.tostring(rk, "0.0") + (na(shock20) ? "\n(no 1m data)" : "")
+            label.new(bar_index, dir > 0 ? low : high, txt, yloc = dir > 0 ? yloc.belowbar : yloc.abovebar, style = dir > 0 ? label.style_label_up : label.style_label_down, color = dir > 0 ? GREEN : RED, textcolor = color.white, size = size.small)
+            if showLines
+                lnEn := line.new(bar_index, entryPx, bar_index + barsMax, entryPx, color = color.gray, width = 1)
+                lnSL := line.new(bar_index, stopPx, bar_index + barsMax, stopPx, color = RED, style = line.style_dashed, width = 1)
+                lnTP := line.new(bar_index, tpPx, bar_index + barsMax, tpPx, color = GREEN, style = line.style_dashed, width = 1)
+        else if showSkip
+            label.new(bar_index, dir > 0 ? low : high, "× " + (dir > 0 ? "BUY" : "SELL") + "\n" + why, yloc = dir > 0 ? yloc.belowbar : yloc.abovebar, style = label.style_none, textcolor = color.gray, size = size.tiny)
+
+plot(showRange and tfOk ? rMid : na, "72h middle", color = color.new(color.orange, 30), style = plot.style_stepline, linewidth = 1)
+
+// ---------- Table ----------
+var table tb = table.new(position.top_right, 2, 11, bgcolor = color.new(color.black, 15), border_width = 1, border_color = color.new(color.gray, 60))
+f_row(int row, string k, string v, color bg) =>
+    table.cell(tb, 0, row, k, text_color = color.white, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, row, v, text_color = color.white, bgcolor = bg, text_size = size.small)
+
+if showTable and barstate.islast
+    color noBg = color.new(color.black, 100)
+    if not tfOk
+        f_row(0, "Strategy D", "Use a 5m or 15m chart", RED)
+    else
+        float pd = rH > rL ? (close - rL) / (rH - rL) * 100 : na
+        f_row(0, "Strategy D", tfName, color.new(#E0B44C, 20))
+        f_row(1, "Trades", str.tostring(nTrades), noBg)
+        f_row(2, "Win", nTrades > 0 ? str.tostring(nWins * 100.0 / nTrades, "0") + "%" : "—", noBg)
+        f_row(3, "Net R (after cost)", (netR >= 0 ? "+" : "") + str.tostring(netR, "0.0") + "R", netR >= 0 ? color.new(GREEN, 40) : color.new(RED, 40))
+        f_row(4, "Max drawdown", str.tostring(maxDD, "0.0") + "R", noBg)
+        f_row(5, "Today (Cambodia)", tdKey == khDay ? str.tostring(tdN) + " trades, " + (tdR >= 0 ? "+" : "") + str.tostring(tdR, "0.00") + "R" : "0 trades", noBg)
+        f_row(6, "Open trade", pos == 0 ? "none" : (pos > 0 ? "BUY @ " : "SELL @ ") + str.tostring(entryPx, "0.00"), pos == 0 ? noBg : pos > 0 ? color.new(GREEN, 40) : color.new(RED, 40))
+        f_row(7, "72h zone", na(pd) ? "—" : (close > rMid ? "premium (SELL only) " : "discount (BUY only) ") + str.tostring(pd, "0") + "%", noBg)
+        f_row(8, "Higher TF (" + (is5 ? "15m" : "1h") + ")", htf == 1 ? "up" : htf == -1 ? "down" : "flat", htf == 1 ? color.new(GREEN, 40) : htf == -1 ? color.new(RED, 40) : noBg)
+        f_row(9, "Shock (last 20 min)", na(shock20) ? "no 1m data" : shock20 >= 1 ? "yes - wait" : "no", na(shock20) ? noBg : shock20 >= 1 ? color.new(RED, 40) : noBg)
+        f_row(10, "Session (UTC)", inSession ? "open" : "closed", noBg)
+
+alertcondition(baseSig and pos != 0 and bar_index == entryBar, "Strategy D entry", "Strategy D: new trade on {{ticker}}")

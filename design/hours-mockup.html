@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="km"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoldSignal Trading Hours</title>
+<style>
+/* Mockup: a "Trading hours" group added to the AI Bot settings card, shared by the
+   three strategies. Same dark look as the AI Bot page. */
+:root {
+  color-scheme: dark;
+  --bg: #060608; --card: #0F0F14; --card-2: #15151C; --well: #0A0A0E;
+  --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .16);
+  --text: #F4F5F8; --text-2: #B3B6C2; --muted: #8B8FA0;
+  --blue: #3B6CF6; --blue-2: #86A4FF; --violet: #A66BFF; --warn: #F2C230;
+  --up: #2EBD85; --down: #F6465D; --tint-blue: rgba(59, 108, 246, .18); --tint-warn: rgba(242, 194, 48, .14);
+  --ui: "Khmer Sangam MN", Inter, -apple-system, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 var(--ui); font-variant-numeric: tabular-nums; }
+.page { max-width: 1060px; margin: 0 auto; padding: 22px max(16px, env(safe-area-inset-right, 0px)) 28px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 14px; }
+.top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.top h1 { margin: 0; font-size: 22px; font-weight: 600; }
+.pick { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.pick span { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--text-2); font-size: 12.5px; }
+.pick span.on { background: var(--tint-blue); border-color: var(--blue); color: var(--text); }
+.status { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 16px; background: var(--tint-warn); border: 1px solid rgba(242, 194, 48, .35); }
+.status i { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); flex: none; }
+.status b { font-weight: 600; } .status span { color: var(--text-2); font-size: 13px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: grid; gap: 14px; }
+.head { display: flex; align-items: flex-start; gap: 10px; }
+.head h3 { margin: 0; font-size: 17px; font-weight: 600; } .head p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+.btn { margin-left: auto; min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2); background: none; color: var(--text); font: 600 13px var(--ui); }
+.btn.solid { background: var(--blue); border-color: var(--blue); }
+.sets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.grp { background: var(--well); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.grp h4 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.grp h4 i { width: 22px; height: 22px; border-radius: 7px; background: var(--card-2); display: grid; place-items: center; font: 700 12px Inter, sans-serif; font-style: normal; color: var(--blue-2); }
+.row { display: flex; justify-content: space-between; gap: 8px; color: var(--text-2); font-size: 13px; } .row b { color: var(--text); font-weight: 600; }
+.new { grid-column: 1 / -1; border-color: rgba(59, 108, 246, .55); box-shadow: 0 0 0 3px rgba(59, 108, 246, .12); }
+.new h4 i { background: var(--blue); color: #fff; }
+.badge { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--tint-blue); color: var(--blue-2); font-size: 11px; font-weight: 600; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 18px; }
+.lbl { color: var(--muted); font-size: 12.5px; margin-bottom: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: none; color: var(--text-2); font: 600 12.5px var(--ui); }
+.chips button[aria-pressed="true"] { background: var(--tint-blue); border-color: var(--blue); color: var(--text); }
+.hours { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sel { min-height: 40px; min-width: 92px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--card-2); display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 600 15px Inter, sans-serif; }
+.sel::after { content: "▾"; color: var(--muted); font-size: 12px; }
+.bar { position: relative; height: 34px; border-radius: 10px; background: var(--card-2); overflow: hidden; }
+.bar .on { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(59, 108, 246, .55), rgba(59, 108, 246, .35)); border-left: 2px solid var(--blue-2); border-right: 2px solid var(--blue-2); }
+.bar .off { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 6px, transparent 6px 12px); }
+.bar .now { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--warn); }
+.bar .txt { position: absolute; top: 7px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ticks { position: relative; height: 16px; color: var(--muted); font: 11px Inter, sans-serif; }
+.ticks span { position: absolute; transform: translateX(-50%); }
+.sess { position: relative; height: 54px; }
+.sess div { position: absolute; height: 14px; border-radius: 5px; font-size: 10.5px; line-height: 14px; padding: 0 6px; color: #0A0A0E; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.sw { display: flex; align-items: center; gap: 12px; padding-top: 4px; }
+.sw b { display: block; font-weight: 600; } .sw span { color: var(--muted); font-size: 12.5px; }
+.switch { margin-left: auto; flex: none; width: 46px; height: 28px; border-radius: 999px; border: 0; background: var(--blue); position: relative; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 21px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+.note { margin: 0; color: var(--muted); font-size: 12.5px; }
+.note b { color: var(--text-2); font-weight: 600; }
+@media (max-width: 720px) {
+  .sets { grid-template-columns: minmax(0, 1fr); }
+  .cols { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .pick { margin-left: 0; }
+}
+</style></head>
+<body><div class="page">
+  <div class="top"><h1>AI Bot</h1>
+    <div class="pick"><span>OB Scalping 1m</span><span>DCA Trend</span><span class="on">Trend 1m</span></div></div>
+
+  <div class="status"><i></i><div><b>Bot សម្រាក ដល់ម៉ោង 00:00</b><br><span>ក្រៅម៉ោង trade · trade ដែលបើករួច នៅដើរធម្មតា</span></div></div>
+
+  <section class="card">
+    <div class="head"><div><h3>ការកំណត់ Trend 1m</h3><p>តម្លៃជាលេខ ($) ពី entry</p></div><button class="btn solid" type="button">រក្សាទុក</button></div>
+    <div class="sets">
+      <div class="grp"><h4><i>1</i>ពេលចូល</h4><div class="row"><span>Trend</span><b>1m HH+HL</b></div><div class="row"><span>Swing</span><b>3</b></div></div>
+      <div class="grp"><h4><i>2</i>Position</h4><div class="row"><span>0.01 lot × 2</span><b>SL 3</b></div><div class="row"><span>TP1 · TP2</span><b>1 · 2</b></div></div>
+      <div class="grp"><h4><i>3</i>ការពារ</h4><div class="row"><span>BE ក្រោយ TP1</span><b>បើក</b></div></div>
+
+      <div class="grp new"><h4><i>4</i>ម៉ោង Trade<span class="badge">ថ្មី</span></h4>
+        <div class="cols">
+          <div style="display:grid;gap:12px;align-content:start">
+            <div><div class="lbl">Bot ចូល trade</div>
+              <div class="chips"><button type="button" aria-pressed="false">ពេញមួយថ្ងៃ</button><button type="button" aria-pressed="true">តែម៉ោងខាងក្រោម</button></div></div>
+            <div><div class="lbl">ម៉ោងកម្ពុជា (UTC+7)</div>
+              <div class="hours"><span>ពី</span><span class="sel">00:00</span><span>ដល់</span><span class="sel">19:00</span></div></div>
+            <div><div class="lbl">ជ្រើសលឿន</div>
+              <div class="chips"><button type="button" aria-pressed="false">Asia 07–15</button><button type="button" aria-pressed="false">London 15–24</button><button type="button" aria-pressed="false">New York 20–05</button><button type="button" aria-pressed="false">Asia + London 07–24</button></div></div>
+          </div>
+          <div style="display:grid;gap:6px;align-content:start;min-width:0">
+            <div class="lbl">មួយថ្ងៃ 24 ម៉ោង</div>
+            <div class="bar">
+              <div class="on" style="left:0;width:79.17%"></div>
+              <div class="off" style="left:79.17%;width:20.83%"></div>
+              <span class="txt" style="left:28%">Bot trade 00:00–19:00</span>
+              <span class="txt" style="left:83%;color:#8B8FA0">សម្រាក</span>
+              <div class="now" style="left:80.5%"></div>
+            </div>
+            <div class="ticks"><span style="left:0;transform:none">00</span><span style="left:25%">06</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%;transform:translateX(-100%)">24</span></div>
+            <div class="sess">
+              <div style="top:0;left:29.17%;width:37.5%;background:#86A4FF">Asia 07–16</div>
+              <div style="top:19px;left:62.5%;width:37.5%;background:#C9A6FF">London 15–24</div>
+              <div style="top:38px;left:83.33%;width:16.67%;background:#F2C230">New York 20–</div>
+              <div style="top:38px;left:0;width:20.83%;background:#F2C230">–05</div>
+            </div>
+          </div>
+        </div>
+        <div class="sw"><div><b>ឈប់ជុំវិញព័ត៌មានធំ</b><span>មិនចូល 30 នាទីមុន និងក្រោយ</span></div><button type="button" class="switch" aria-pressed="true" aria-label="ឈប់ជុំវិញព័ត៌មានធំ"></button></div>
+        <p class="note"><b>ប្រើរួមសម្រាប់ OB Scalping, DCA Trend និង Trend 1m។</b> ក្រៅម៉ោង bot មិនបើក trade ថ្មីទេ ប៉ុន្តែ trade ដែលបើករួច នៅតែមាន SL/TP ដូចធម្មតា។</p>
+      </div>
+    </div>
+  </section>
+</div></body></html>

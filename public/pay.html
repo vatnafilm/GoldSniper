@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#E9ECEE">
+<title>GoldSniper · បង់ប្រាក់</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/join.css?v=20261208r">
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<header class="top">
+  <span class="brand"><span class="logo"></span>GoldSniper</span>
+  <a class="back" id="back" href="/" hidden></a>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="km">ខ្មែរ</button><button type="button" data-lang="en">EN</button></div>
+</header>
+<main class="wrap">
+  <ol class="steps">
+    <li class="ok" id="li1"><b id="s1"></b><span id="email"></span></li>
+    <li class="on"><b id="s2"></b><span id="s2s"></span></li>
+    <li><b id="s3"></b><span id="s3s"></span></li>
+  </ol>
+  <div class="row">
+    <section class="card big">
+      <h1 id="title"></h1>
+      <p class="s" id="lead"></p>
+      <div class="price"><b id="price"></b><span id="per"></span></div>
+      <div class="dates" id="dates" hidden><div><i id="d-now-t"></i><b id="d-now"></b></div><span aria-hidden="true">→</span><div class="new"><i id="d-new-t"></i><b id="d-new"></b></div></div>
+      <p class="err" id="bad" role="alert" hidden></p>
+      <div class="payrow">
+        <div class="qr" id="qr"></div>
+        <div class="paysteps">
+          <div class="kv"><span id="k-scan"></span><b id="amt"></b></div>
+          <div class="kv" id="acct-row"><span id="k-acct"></span><b id="acct"></b></div>
+          <div class="kv"><span id="k-code"></span><b id="code"></b></div>
+          <div class="kv"><span id="k-up"></span><span></span></div>
+          <label class="upbox" id="upbox"><input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden><span id="up-t"></span></label>
+        </div>
+      </div>
+      <p class="err" id="err" role="alert" hidden></p>
+      <div class="acts"><button type="button" class="btn" id="go" disabled></button><span class="note" id="go-note"></span></div>
+    </section>
+    <section class="card">
+      <h2 id="next"></h2>
+      <p class="s" id="next-s"></p>
+      <ul class="ul" id="list"></ul>
+      <p class="note" id="ex-p" hidden><span id="ex-t"></span> <a id="ex-a" target="_blank" rel="noopener noreferrer"></a></p>
+      <div class="acts"><button type="button" class="btn ghost" id="out"></button></div>
+    </section>
+  </div>
+</main>
+<script>
+  const T = {
+    km: {
+      page: 'បង់ប្រាក់', s1: '✓ ចុះឈ្មោះ', s2: '2 · បង់ប្រាក់', s2s: 'ស្កេន QR · ផ្ញើរូបវិក្កយបត្រ', s3: '3 · រង់ចាំ Admin approve', s3s: 'ប្រហែល 1–12 ម៉ោង',
+      title: 'បង់ប្រាក់ប្រចាំខែ', renew: 'បន្តកញ្ចប់', lead: 'កញ្ចប់តែមួយ · ទទួលបានគ្រប់មុខងារ', per: (d) => `/ ${d === 30 ? 'ខែ (30 ថ្ងៃ)' : `${d} ថ្ងៃ`}`,
+      scan: '1 · ស្កេន QR ដោយ App ធនាគារ', acct: 'ឈ្មោះគណនីទទួល', code: 'លេខកូដ (សរសេរក្នុង remark)', up: '2 · Upload រូបវិក្កយបត្រ (screenshot)',
+      pick: '⬆ ចុចដើម្បីជ្រើសរូប · JPG / PNG', picked: 'បានជ្រើស · ចុចដើម្បីប្តូរ', noQr: 'Admin មិនទាន់ដាក់ QR · សូមទាក់ទង Admin',
+      go: 'ផ្ញើទៅ Admin →', busy: 'កំពុងផ្ញើ…', goNote: 'ប៊ូតុងចុចបានក្រោយ upload រូប',
+      bad: 'រូបវិក្កយបត្រមុនមិនត្រូវ ឬមិនច្បាស់ · សូមផ្ញើរូបថ្មី',
+      next: 'ជំហានបន្ទាប់', nextS: 'ក្រោយផ្ញើរូបវិក្កយបត្រ',
+      list: ['Admin ពិនិត្យការបង់ប្រាក់', 'Admin ពិនិត្យគណនី Exness ថានៅក្រោម link យើង', 'Approve រួច ចូលប្រើ website បានភ្លាម', 'ជិតផុត? បង់ម្តងទៀតតាមទំព័រនេះ · ថ្ងៃបូកបន្ត'],
+      exT: 'មិនទាន់មានគណនី Exness?', exA: 'បើកតាម link GoldSniper →', out: 'ចាកចេញ',
+      bad_image: 'សូមជ្រើសរូបភាព JPG ឬ PNG។', too_big: 'រូបធំពេក។ សូមជ្រើសរូបតូចជាងនេះ។', too_many: 'ផ្ញើច្រើនពេកថ្ងៃនេះ។ សូមសាកម្តងទៀតថ្ងៃស្អែក។',
+      r1: (p) => `1 · បង់ ${p}`, r1s: 'ស្កេន QR', r2: '2 · Upload', r2s: 'រូបវិក្កយបត្រ', r3: '3 · Admin', r3s: '1–12 ម៉ោង', back: '← ត្រឡប់ទៅ site',
+      dNow: 'ផុតឥឡូវ', dNew: 'ក្រោយ approve', ended: 'ផុតហើយ', go2: 'ផ្ញើវិក្កយបត្រ',
+      months: ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'],
+      rList: ['Admin ពិនិត្យការបង់ប្រាក់ ក្នុង 1–12 ម៉ោង', 'ពេលរង់ចាំ ប្រើ site បានធម្មតា', 'Approve រួច ថ្ងៃថ្មីបូកលើថ្ងៃដែលនៅសល់ (មិនបាត់ថ្ងៃទេ)'],
+      not_due: 'កញ្ចប់របស់អ្នកនៅសល់ច្រើនជាង 10 ថ្ងៃ។ អាចបន្តពេលជិតផុត។', network: 'ភ្ជាប់ server មិនបាន។ សូមសាកម្តងទៀត។', other: 'មានបញ្ហា។ សូមសាកម្តងទៀត។',
+    },
+    en: {
+      page: 'Payment', s1: '✓ Signed up', s2: '2 · Pay', s2s: 'Scan the QR · send the receipt', s3: '3 · Admin approval', s3s: 'About 1–12 hours',
+      title: 'Monthly payment', renew: 'Renew your plan', lead: 'One plan · every feature included', per: (d) => `/ ${d === 30 ? 'month (30 days)' : `${d} days`}`,
+      scan: '1 · Scan the QR with your bank app', acct: 'Account name', code: 'Code (write it in the remark)', up: '2 · Upload the receipt (screenshot)',
+      pick: '⬆ Tap to choose a picture · JPG / PNG', picked: 'Chosen · tap to change', noQr: 'The admin has not added a QR yet · contact the admin',
+      go: 'Send to the admin →', busy: 'Sending…', goNote: 'Works once a picture is chosen',
+      bad: 'The last receipt was wrong or unclear · please send a new picture',
+      next: 'What happens next', nextS: 'After you send the receipt',
+      list: ['The admin checks the payment', 'The admin checks your Exness account is under our link', 'Once approved, you are in straight away', 'Ending soon? Pay again on this page · the days add up'],
+      exT: 'No Exness account yet?', exA: 'Open one through the GoldSniper link →', out: 'Sign out',
+      bad_image: 'Choose a JPG or PNG picture.', too_big: 'The picture is too big. Choose a smaller one.', too_many: 'Too many sends today. Try again tomorrow.',
+      r1: (p) => `1 · Pay ${p}`, r1s: 'Scan the QR', r2: '2 · Upload', r2s: 'The receipt', r3: '3 · Admin', r3s: '1–12 hours', back: '← Back to the site',
+      dNow: 'Ends now', dNew: 'After approval', ended: 'Ended', go2: 'Send the receipt',
+      months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      rList: ['The admin checks the payment within 1–12 hours', 'You can keep using the site while you wait', 'Once approved, the new days go on top of what is left'],
+      not_due: 'Your plan has more than 10 days left. You can renew when it is close to ending.', network: 'The server could not be reached. Try again.', other: 'Something went wrong. Try again.',
+    },
+  };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let lang = (() => { try { return JSON.parse(localStorage.getItem('gs.lang')) === 'en' ? 'en' : 'km'; } catch { return 'km'; } })();
+  const st = { me: null, pay: null, file: null, url: null, busy: false, error: null };
+  const money = (n) => `$${Number(n).toFixed(Number.isInteger(n) ? 0 : 2)}`;
+
+  function render() {
+    const t = T[lang];
+    const p = st.pay;
+    document.documentElement.lang = lang;
+    document.title = `GoldSniper · ${t.page}`;
+    for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    for (const k of ['s1', 's2', 's2s', 's3', 's3s', 'lead', 'next', 'out']) $(k).textContent = t[k];
+    $('email').textContent = st.me?.email ?? '';
+    const renew = st.me?.status === 'active' || st.me?.status === 'expired';
+    $('title').textContent = renew ? t.renew : t.title;
+    // A member renewing (2026-12-08): no "signed up" step, end date now → after approval, a way back.
+    if (renew && p) {
+      const money0 = money(p.price);
+      $('li1').className = 'on'; $('s1').textContent = t.r1(money0); $('email').textContent = t.r1s;
+      $('s2').textContent = t.r2; $('s2s').textContent = t.r2s; $('s3').textContent = t.r3; $('s3s').textContent = t.r3s;
+      const day = (ms) => { const d = new Date(ms + 7 * 3600000); return `${d.getUTCDate()} ${t.months[d.getUTCMonth()]}`; };
+      const now = Date.now();
+      $('dates').hidden = !st.me.expires;
+      if (st.me.expires) {
+        $('d-now-t').textContent = st.me.expires > now ? t.dNow : t.ended; $('d-now').textContent = day(st.me.expires);
+        $('d-new-t').textContent = t.dNew; $('d-new').textContent = day(Math.max(now, st.me.expires) + p.days * 86400000);
+      }
+      $('list').innerHTML = t.rList.map((x) => `<li>${esc(x)}</li>`).join('');
+      if (st.me.status === 'active' && st.me.expires - now > 10 * 86400000 && !st.error) st.error = 'not_due';
+    }
+    $('back').hidden = st.me?.status !== 'active'; $('back').textContent = t.back;
+    $('price').textContent = p ? money(p.price) : '…';
+    $('per').textContent = p ? t.per(p.days) : '';
+    $('k-scan').textContent = t.scan; $('k-acct').textContent = t.acct; $('k-code').textContent = t.code; $('k-up').textContent = t.up;
+    $('amt').textContent = p ? `$${Number(p.price).toFixed(2)}` : '';
+    $('acct').textContent = p?.account ?? ''; $('acct-row').hidden = !p?.account;
+    $('code').textContent = p?.code ?? '';
+    $('qr').innerHTML = p?.qr ? '<img src="/api/pay/qr" alt="QR">' : `<span>${esc(t.noQr)}</span>`;
+    $('bad').hidden = p?.receipt?.status !== 'rejected'; $('bad').textContent = t.bad;
+    $('upbox').classList.toggle('has', Boolean(st.url));
+    $('up-t').innerHTML = st.url ? `<img src="${st.url}" alt=""><span>${esc(st.file.name)}<br>${esc(t.picked)}</span>` : esc(t.pick);
+    $('go').textContent = st.busy ? t.busy : renew ? t.go2 : t.go;
+    $('go').disabled = !st.file || st.busy || st.error === 'not_due';
+    $('go-note').textContent = st.file ? '' : t.goNote;
+    $('err').hidden = !st.error; $('err').textContent = st.error ? t[st.error] || t.other : '';
+    $('next-s').textContent = t.nextS;
+    if (!renew) $('list').innerHTML = t.list.map((x) => `<li>${esc(x)}</li>`).join('');
+    $('ex-p').hidden = !p?.exness || renew; $('ex-t').textContent = t.exT; $('ex-a').textContent = t.exA;
+    if (p?.exness) $('ex-a').href = p.exness;
+  }
+
+  async function load() {
+    try {
+      const [me, pay] = await Promise.all([fetch('/api/me'), fetch('/api/pay')]);
+      if (me.status === 401) return location.replace('/login');
+      st.me = await me.json();
+      if (st.me.role === 'owner') return location.replace('/');
+      st.pay = await pay.json();
+    } catch { /* offline: keep the page */ }
+    render();
+  }
+
+  // Big phone pictures are made smaller here (max 1600 px, JPEG) so they fit the 4 MB limit.
+  async function shrink(file) {
+    if (file.size < 1500000) return file;
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+  }
+
+  $('file').addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    st.error = null;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { st.error = 'bad_image'; return render(); }
+    try { st.file = await shrink(f); } catch { st.error = 'bad_image'; return render(); }
+    if (st.file.size > 4 * 1024 * 1024) { st.file = null; st.error = 'too_big'; return render(); }
+    if (st.url) URL.revokeObjectURL(st.url);
+    st.url = URL.createObjectURL(st.file);
+    render();
+  });
+
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.lang) {
+      lang = b.dataset.lang;
+      try { localStorage.setItem('gs.lang', JSON.stringify(lang)); } catch { /* private window */ }
+      render();
+    } else if (b.id === 'out') {
+      await fetch('/api/logout', { method: 'POST' }).catch(() => {});
+      location.replace('/login');
+    } else if (b.id === 'go' && st.file && !st.busy) {
+      st.busy = true; st.error = null; render();
+      try {
+        const r = await fetch('/api/pay/receipt', { method: 'POST', headers: { 'content-type': st.file.type }, body: st.file });
+        if (r.ok) return location.replace(st.me?.status === 'active' ? '/' : '/pending');
+        st.error = r.status === 413 ? 'too_big' : (await r.json().catch(() => ({}))).error || 'other';
+      } catch {
+        st.error = 'network';
+      }
+      st.busy = false; render();
+    }
+  });
+  render();
+  load();
+</script>
+</body>
+</html>

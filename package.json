@@ -1,0 +1,22 @@
+{
+  "name": "goldsignal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "XAUUSDT chart with AI/indicator trading signals (Khmer + English)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.13.0",
+    "express": "^5.3.0",
+    "lightweight-charts": "^5.3.0",
+    "ws": "^8.23.0",
+    "zod": "^4.6.7"
+  }
+}

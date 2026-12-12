@@ -1,0 +1,137 @@
+<title>Sideway Panel Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07070A;--card:#100E0B;--card2:#1C1913;--well:#0B0A08;--line:rgba(240,184,74,.14);--line2:rgba(240,184,74,.28);--text:#F6F1E7;--text2:#B9AE98;--muted:#8F8676;--gold:#F0B84A;--up:#14D98A;--down:#FF3A3A;--warn:#F2C230;--display:'Space Grotesk','Kantumruy Pro',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);font:14px/1.5 Inter,'Kantumruy Pro',system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font:700 26px var(--display);margin:0;text-wrap:balance}
+.lead{color:var(--text2);margin:6px 0 0;max-width:70ch}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:start}
+@media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.col>h2{font:600 15px var(--display);margin:0;color:var(--gold);letter-spacing:.02em}
+.col>p.k{margin:0;color:var(--muted);font-size:12.5px}
+.card{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(180deg,var(--card2),var(--card));min-width:0}
+.card h3{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:600 16px var(--display)}
+.card h3 .tag{margin-left:auto}
+.tag{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font:600 11px Inter,'Kantumruy Pro',sans-serif;white-space:nowrap;background:var(--line);color:var(--text2)}
+.tag.up{background:rgba(20,217,138,.14);color:var(--up)}.tag.down{background:rgba(255,58,58,.15);color:var(--down)}.tag.warn{background:rgba(242,194,48,.15);color:var(--warn)}
+.ghost{border-style:dashed;opacity:.45;position:relative}
+.ghost::after{content:"ដកចេញ";position:absolute;top:14px;right:14px;font:700 11px Inter,'Kantumruy Pro';color:var(--down);background:rgba(255,58,58,.15);padding:3px 10px;border-radius:999px}
+.ghost .line{height:9px;border-radius:6px;background:var(--line)}
+.sig{display:flex;align-items:center;gap:14px}
+.sig b{font:700 30px var(--display)}.sig b.down{color:var(--down)}.sig span{color:var(--text2);font-size:12.5px}
+.mini{color:var(--muted);font-size:12.5px}
+/* new sideway card */
+.sw{border-color:rgba(242,194,48,.45);box-shadow:inset 0 0 0 1px rgba(242,194,48,.12)}
+.sw-call{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sw-call b{font:700 26px var(--display);color:var(--warn)}
+.sw-call span{color:var(--text2);font-size:12.5px}
+.box{position:relative;padding:10px 12px;border-radius:14px;background:var(--well);border:1px solid var(--line)}
+.box-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.box-row b{color:var(--text);font:600 13px var(--display)}
+.rail{position:relative;height:30px;margin:8px 0;border-radius:8px;background:repeating-linear-gradient(90deg,rgba(242,194,48,.10) 0 6px,rgba(242,194,48,.04) 6px 12px);border:1px dashed rgba(242,194,48,.45)}
+.rail i{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--gold);box-shadow:0 0 0 3px rgba(240,184,74,.2)}
+.rail em{position:absolute;top:-22px;transform:translateX(-50%);font:600 11px Inter;color:var(--gold);font-style:normal;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stats div{padding:9px 12px;border-radius:14px;background:var(--well);border:1px solid var(--line);min-width:0}
+.stats span{display:block;font-size:11px;color:var(--muted)}
+.stats b{font:600 16px/1.35 var(--display)}
+.stats small{display:block;font-size:11px;color:var(--text2)}
+.hot{color:var(--warn)}
+.delta{display:grid;grid-template-columns:70px minmax(0,1fr) 42px;align-items:center;gap:6px 10px;padding:10px 12px;border-radius:14px;background:var(--well);border:1px solid var(--line)}
+.delta .lb{font:600 12.5px Inter,'Kantumruy Pro'}
+.bar{height:8px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}.bar i{display:block;height:100%;border-radius:6px}
+.delta .pc{font:600 13px var(--display);text-align:right}
+.delta .est{grid-column:1/-1;font-size:11.5px;color:var(--text2)}
+.note{margin:0;color:var(--text2);font-size:12.5px;line-height:1.6;padding:10px 12px;border-radius:14px;background:rgba(242,194,48,.08);border:1px solid rgba(242,194,48,.25)}
+.brk{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.brk div{padding:8px 10px;border-radius:12px;font-size:12px;border:1px solid var(--line);background:var(--well)}
+.brk b{display:block;font:600 13px var(--display)}
+.up-t{color:var(--up)}.down-t{color:var(--down)}
+.hidden-note{padding:14px;border-radius:16px;border:1px dashed var(--line2);color:var(--muted);font-size:12.5px;text-align:center}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.legend{grid-template-columns:minmax(0,1fr)}}
+.legend div{padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--text2)}
+.legend b{color:var(--text);display:block;font:600 13.5px var(--display);margin-bottom:2px}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>ទំព័រ Signal · ផ្ទាំងខាងស្តាំ (Mockup)</h1>
+    <p class="lead">ដក <b>Big Boy vs Retail</b> និង <b>Order flow (Delta)</b> ចេញ។ ដាក់ផ្ទាំងថ្មី <b>Sideway</b> ដែលលេចឡើងតែពេលផ្សារ sideway ប៉ុណ្ណោះ ហើយបង្ហាញ Delta (Buyers / Sellers %) ក្នុងប្រអប់ sideway។ Signal ទុកដដែល មិនប្តូរទេ។</p>
+  </header>
+
+  <div class="cols">
+    <!-- BEFORE -->
+    <section class="col">
+      <h2>① ឥឡូវ</h2>
+      <p class="k">ផ្ទាំងខាងស្តាំសព្វថ្ងៃ</p>
+      <div class="card"><div class="sig"><b class="down">SELL</b><span>5m · បើក 14:35</span></div></div>
+      <div class="card ghost"><h3>Big Boy vs Retail</h3><div class="line" style="width:90%"></div><div class="line" style="width:70%"></div></div>
+      <div class="card ghost"><h3>Order flow</h3><div class="line" style="width:60%"></div><div class="line" style="width:85%"></div><div class="line" style="width:50%"></div></div>
+      <div class="card"><h3>ហេតុអ្វី SELL <span class="tag">5 / 6 ព្រម</span></h3><p class="mini">EMA · RSI · MACD · BB · និន្នាការ 15m…</p></div>
+      <div class="card"><h3>AI វិភាគ</h3><p class="mini">ដដែល</p></div>
+    </section>
+
+    <!-- AFTER: sideway -->
+    <section class="col">
+      <h2>② ថ្មី · ពេលផ្សារ Sideway</h2>
+      <p class="k">ផ្ទាំង Sideway លេចឡើងក្រោម Signal</p>
+      <div class="card"><div class="sig"><b class="down">SELL</b><span>5m · បើក 14:35</span></div></div>
+
+      <div class="card sw">
+        <h3>Sideway <span class="tag warn">⚠ ផ្សារដើរចំហៀង</span></h3>
+        <div class="sw-call"><b>SIDEWAY</b><span>ចាប់ពី 08:35 · 6 ម៉ោង 10 នាទី</span></div>
+
+        <div class="box">
+          <div class="box-row"><span>ប្រអប់ខ្ពស់</span><b>4,218.40</b></div>
+          <div class="rail"><i style="left:38%"></i><em style="left:38%">ឥឡូវ 4,209.90</em></div>
+          <div class="box-row"><span>ប្រអប់ទាប</span><b>4,203.10</b></div>
+          <div class="box-row" style="margin-top:6px"><span>កម្ពស់ប្រអប់</span><b>$15.30</b></div>
+        </div>
+
+        <div class="stats">
+          <div><span>CHOP (14)</span><b class="hot">66.2</b><small>លើស 61.8 = sideway</small></div>
+          <div><span>ADX (14)</span><b class="hot">17.4</b><small>ក្រោម 20 = គ្មាន trend</small></div>
+          <div><span>ថ្ងៃនេះដើរ</span><b>$36.10</b><small>ខ្ពស់ − ទាប</small></div>
+          <div><span>ADR 5 ថ្ងៃ</span><b class="hot">31%</b><small>ដើរបាន 31% នៃ $116</small></div>
+        </div>
+
+        <div class="delta">
+          <span class="lb up-t">Buyers</span><div class="bar"><i style="width:44%;background:var(--up)"></i></div><span class="pc up-t">44%</span>
+          <span class="lb down-t">Sellers</span><div class="bar"><i style="width:56%;background:var(--down)"></i></div><span class="pc down-t">56%</span>
+          <span class="est">Delta ក្នុងប្រអប់ sideway · EST. Δ −12% · ពី Binance</span>
+        </div>
+
+        <div class="brk">
+          <div><span class="mini">បិទលើ 4,218.40</span><b class="up-t">↑ ងាយ BUY</b></div>
+          <div><span class="mini">បិទក្រោម 4,203.10</span><b class="down-t">↓ ងាយ SELL</b></div>
+        </div>
+
+        <p class="note">ផ្សារកំពុង sideway · signal ពេលនេះងាយប៉ះ SL ច្រើន។ រង់ចាំទៀនបិទបែកប្រអប់សិន។</p>
+      </div>
+
+      <div class="card"><h3>ហេតុអ្វី SELL <span class="tag">5 / 6 ព្រម</span></h3><p class="mini">ដដែល</p></div>
+      <div class="card"><h3>AI វិភាគ</h3><p class="mini">ដដែល</p></div>
+    </section>
+
+    <!-- AFTER: trending -->
+    <section class="col">
+      <h2>③ ថ្មី · ពេលផ្សារមាន Trend</h2>
+      <p class="k">ផ្ទាំង Sideway លាក់ខ្លួន</p>
+      <div class="card"><div class="sig"><b class="down">SELL</b><span>5m · បើក 14:35</span></div></div>
+      <div class="hidden-note">ផ្ទាំង Sideway មិនបង្ហាញទេ<br>(ផ្សារមានទិសច្បាស់)</div>
+      <div class="card"><h3>ហេតុអ្វី SELL <span class="tag">5 / 6 ព្រម</span></h3><p class="mini">ដដែល</p></div>
+      <div class="card"><h3>AI វិភាគ</h3><p class="mini">ដដែល</p></div>
+    </section>
+  </div>
+
+  <section class="legend">
+    <div><b>របៀបវាស់ Sideway</b>CHOP លើស 61.8 លើ timeframe ដែលកំពុងបើក (ឧបករណ៍ដែលបានសាករួច និងជួយច្រើនជាងគេនៅលើ 5m)។ ADX និង ADR បង្ហាញជាព័ត៌មានបន្ថែម។</div>
+    <div><b>ប្រអប់ Sideway</b>ខ្ពស់/ទាប ចាប់ពីពេលចាប់ផ្តើម sideway។ ផ្ទាំងបាត់វិញ ពេលទៀនបិទបែកប្រអប់។</div>
+    <div><b>Delta</b>Buyers % / Sellers % ពី volume ទិញ-លក់ពិត (Binance) តែក្នុងប្រអប់ sideway ប៉ុណ្ណោះ។ មាសតែប៉ុណ្ណោះ (BTC មិនមាន)។</div>
+    <div><b>មិនប្តូរ</b>Signal, Auto trade, Bot និងបន្ទាត់ Delta នៅក្រោម chart (Indicators) ទុកដដែល។ លេខក្នុង mockup ជាឧទាហរណ៍។</div>
+  </section>
+</div>

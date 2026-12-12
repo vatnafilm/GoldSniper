@@ -1,0 +1,305 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>body{margin:0}</style></head><body><title>GoldSignal Dashboard Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: menu on top, then a bento grid. The day's profit is the one loud card; everything else stays quiet around it. */
+:root {
+  color-scheme: dark;
+  --bg: #060608; --card: #0F0F14; --card-2: #15151C; --well: #0A0A0E;
+  --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .16);
+  --text: #F4F5F8; --text-2: #B3B6C2; --muted: #767A88;
+  --blue: #3B6CF6; --blue-2: #86A4FF; --violet: #A66BFF; --gold: #F0B84A;
+  --up: #2FD06B; --down: #F0443E; --yellow: #F2C230;
+  --glow-blue: rgba(59, 108, 246, .34); --glow-violet: rgba(166, 107, 255, .16);
+  --tint-blue: rgba(59, 108, 246, .16); --tint-up: rgba(47, 208, 107, .14); --tint-down: rgba(240, 68, 62, .15); --tint-yellow: rgba(242, 194, 48, .14);
+  --display: 'Space Grotesk', 'Kantumruy Pro', system-ui, sans-serif;
+  --ui: Inter, 'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --r: 22px; --gap: 18px;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font: 14px/1.55 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--blue-2); outline-offset: 2px; }
+.page { max-width: 1400px; margin: 0 auto; padding-block: 18px 40px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); background: radial-gradient(70% 420px at 50% 0, var(--glow-blue), transparent 70%) no-repeat; }
+
+/* top menu */
+.top { display: flex; align-items: center; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 19px var(--display); letter-spacing: -.02em; }
+.mark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--blue), var(--violet)); box-shadow: 0 8px 24px var(--glow-blue); }
+.mark svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.menu { margin: 0 auto; display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.menu a { padding: 8px 16px; border-radius: 999px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.menu a:hover { color: var(--text); }
+.menu a[aria-current] { background: var(--blue); color: #fff; font-weight: 600; box-shadow: 0 6px 22px var(--glow-blue); }
+.live { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; background: var(--tint-up); color: var(--up); font-size: 12px; font-weight: 600; }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 4px var(--tint-up); }
+.lang { display: flex; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 12px; font-weight: 600; }
+.lang span { padding: 4px 11px; border-radius: 999px; color: var(--muted); } .lang .on { background: var(--card-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+
+.hello { display: flex; align-items: end; gap: 16px; flex-wrap: wrap; padding: 34px 0 20px; }
+.hello h1 { font: 600 34px/1.25 var(--display); letter-spacing: -.02em; }
+.hello p { color: var(--muted); }
+.hello .now { margin-left: auto; color: var(--text-2); font-size: 13px; }
+
+/* cards */
+.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); }
+.card { position: relative; grid-column: span 4; display: flex; flex-direction: column; gap: 16px; padding: 22px; border-radius: var(--r); background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); min-width: 0; }
+.s8 { grid-column: span 8; }
+.label { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.label .right { margin-left: auto; }
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; background: var(--line); color: var(--text-2); }
+.tag.up { background: var(--tint-up); color: var(--up); } .tag.down { background: var(--tint-down); color: var(--down); }
+.tag.blue { background: var(--tint-blue); color: var(--blue-2); } .tag.yellow { background: var(--tint-yellow); color: var(--yellow); }
+.muted { color: var(--muted); } .pos { color: var(--up); } .neg { color: var(--down); }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 18px; border-radius: 13px; border: 1px solid var(--line-2); background: none; font-size: 13px; font-weight: 600; }
+.btn.go { border: 0; background: var(--blue); color: #fff; box-shadow: 0 8px 24px var(--glow-blue); }
+
+/* the loud card */
+.hero { overflow: hidden; gap: 14px; padding-bottom: 0; border-color: var(--line-2); background: radial-gradient(90% 120% at 0 0, var(--glow-blue), transparent 58%), radial-gradient(70% 90% at 100% 0, var(--glow-violet), transparent 62%), linear-gradient(180deg, var(--card-2), var(--card)); }
+.tabs { display: flex; padding: 4px; border-radius: 999px; background: var(--well); border: 1px solid var(--line); font-size: 12px; }
+.tabs button { padding: 5px 13px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-weight: 500; }
+.tabs button[aria-pressed="true"] { background: var(--card-2); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line-2); }
+.big { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.big b { font: 700 clamp(44px, 6.4vw, 72px)/1 var(--display); letter-spacing: -.04em; }
+.minis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mini { padding: 12px 14px; border-radius: 16px; background: var(--well); border: 1px solid var(--line); }
+.mini span { display: block; font-size: 11px; color: var(--muted); }
+.mini b { font: 600 18px/1.4 var(--display); }
+.curve { position: relative; height: 190px; margin: 4px -22px 0; }
+.curve svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.curve .line { fill: none; stroke: var(--blue-2); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.curve .fill { fill: url(#hero-fill); }
+.curve .rest { position: absolute; top: 0; bottom: 26px; left: 69.6%; right: 0; border-left: 1px dashed var(--line-2); background: repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 9px); }
+.curve .rest span { position: absolute; top: 8px; left: 10px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.curve .end { position: absolute; left: 95.65%; top: 19.5%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px var(--glow-blue), 0 0 26px 6px var(--blue); }
+.curve .hours { position: absolute; left: 0; right: 0; bottom: 6px; height: 16px; font-size: 11px; color: var(--muted); }
+.curve .hours span { position: absolute; transform: translateX(-50%); } .curve .hours span:first-child { transform: none; left: 22px !important; }
+
+/* bot */
+.ring { display: flex; align-items: center; gap: 18px; }
+.ring .dial { position: relative; width: 116px; height: 116px; flex: none; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+.ring .track { stroke: var(--line); } .ring .prog { stroke: var(--yellow); }
+.ring .dial div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ring .dial b { font: 700 24px/1.1 var(--display); } .ring .dial span { font-size: 10.5px; color: var(--muted); }
+.ring h3 { font: 600 20px/1.3 var(--display); color: var(--yellow); }
+.ring p { color: var(--text-2); font-size: 13px; }
+.rules { display: flex; flex-wrap: wrap; gap: 6px; }
+.rules span { padding: 5px 10px; border-radius: 10px; background: var(--well); border: 1px solid var(--line); font-size: 11.5px; color: var(--text-2); }
+.acts { display: flex; gap: 10px; margin-top: auto; } .acts .btn { flex: 1; }
+
+/* gold price */
+.price { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.price b { font: 700 34px/1.1 var(--display); letter-spacing: -.03em; }
+.spark { height: 64px; } .spark svg { width: 100%; height: 100%; display: block; }
+.spark .line { fill: none; stroke: var(--down); stroke-width: 2; vector-effect: non-scaling-stroke; } .spark .fill { fill: url(#gold-fill); }
+.range { position: relative; height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--down), var(--yellow), var(--up)); opacity: .9; }
+.range i { position: absolute; top: 50%; left: 5.2%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #fff; border: 3px solid var(--bg); }
+.ends { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); } .ends b { color: var(--text-2); font-weight: 600; }
+
+/* signals */
+.sig { display: grid; grid-template-columns: 44px 52px minmax(0, 1fr) 38px; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.sig:first-of-type { border-top: 0; }
+.sig .tf { height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--well); border: 1px solid var(--line); font: 600 12px var(--display); color: var(--text-2); }
+.sig b { font-weight: 700; }
+.meter { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; } .meter i { display: block; height: 100%; border-radius: 999px; background: var(--muted); }
+.sig.sell b { color: var(--down); } .sig.sell .meter i { background: var(--down); }
+.sig em { font-style: normal; text-align: right; color: var(--text-2); font-weight: 600; }
+
+/* next news */
+.next h3 { font: 600 20px/1.3 var(--display); }
+.clock { display: flex; align-items: baseline; gap: 6px; font: 700 40px/1 var(--display); letter-spacing: -.02em; }
+.clock small { font: 500 11px var(--ui); color: var(--muted); letter-spacing: 0; margin-right: 8px; }
+.toggle { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+.toggle div { flex: 1; min-width: 0; } .toggle strong { display: block; font-weight: 600; font-size: 13px; } .toggle small { color: var(--muted); font-size: 12px; }
+.switch { flex: none; width: 44px; height: 26px; border-radius: 999px; border: 0; padding: 3px; background: var(--line-2); display: flex; transition: background .15s; }
+.switch::after { content: ""; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-pressed="true"] { background: var(--blue); } .switch[aria-pressed="true"]::after { transform: translateX(18px); }
+
+/* calendar */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.day { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 9px 0 8px; border-radius: 16px; background: var(--well); border: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+.day b { font: 600 18px/1.2 var(--display); color: var(--text); }
+.day i { display: flex; gap: 3px; height: 6px; margin-top: 3px; } .day i u { width: 6px; height: 6px; border-radius: 50%; background: var(--down); }
+.day.today { background: var(--blue); border-color: transparent; color: #DDE6FF; box-shadow: 0 10px 28px var(--glow-blue); } .day.today b { color: #fff; } .day.today i u { background: #fff; }
+.day.off b { color: var(--muted); }
+.events { display: flex; flex-direction: column; }
+.ev { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto auto; align-items: center; gap: 6px 16px; padding: 13px 0; border-top: 1px solid var(--line); }
+.ev time { font-size: 12.5px; color: var(--text-2); } .ev time b { display: block; font: 600 15px/1.3 var(--display); color: var(--text); }
+.ev .name { display: flex; align-items: center; gap: 10px; font-weight: 600; min-width: 0; }
+.ev .name u { flex: none; width: 4px; height: 26px; border-radius: 4px; background: var(--down); }
+.ev .nums { display: flex; gap: 14px; font-size: 12px; color: var(--muted); white-space: nowrap; } .ev .nums b { color: var(--text-2); font-weight: 600; }
+.ev.next-up { margin: 0 -12px; padding: 13px 12px; border-radius: 16px; border-top-color: transparent; background: var(--tint-blue); box-shadow: inset 0 0 0 1px var(--glow-blue); }
+.ev.next-up + .ev { border-top-color: transparent; }
+
+/* news */
+.feed { display: flex; flex-direction: column; }
+.feed article { padding: 13px 0; border-top: 1px solid var(--line); } .feed article:first-child { border-top: 0; padding-top: 0; }
+.feed .meta { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); } .feed .meta .tag:last-child { margin-left: auto; }
+.feed p { margin-top: 6px; font-weight: 500; line-height: 1.65; }
+.link { color: var(--blue-2); font-size: 13px; font-weight: 600; }
+.foot { margin-top: 22px; font-size: 11.5px; color: var(--muted); }
+
+@media (max-width: 1100px) {
+  .s8, .hero, .bot { grid-column: span 12; }
+  .card { grid-column: span 6; } .card.next, .card.cal, .card.news { grid-column: span 12; }
+  .now { width: 100%; margin-left: 0 !important; }
+}
+@media (max-width: 720px) {
+  :root { --gap: 12px; --r: 20px; }
+  .page { padding-block: 12px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .top { flex-wrap: wrap; gap: 10px; } .brand { margin-right: auto; } .lang { display: none; }
+  .menu { order: 3; width: 100%; margin: 0; }
+  .hello { padding: 22px 0 14px; gap: 6px; } .hello h1 { font-size: 26px; }
+  .bento .card { grid-column: span 12; padding: 18px; }
+  .hero.card { padding-bottom: 0; } .curve { margin-inline: -18px; height: 150px; }
+  .curve .hours .alt, .curve .rest span { display: none; }
+  .minis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .week { gap: 5px; } .day { border-radius: 13px; } .day b { font-size: 16px; }
+  .ev { grid-template-columns: 78px minmax(0, 1fr); } .ev .nums, .ev > .tag { grid-column: 2; justify-self: start; }
+  .clock { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
+</style>
+
+<div class="page">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M4 16l5-5 4 3 7-8M15 6h5v5"/></svg></span>GoldSignal</div>
+    <nav class="menu" aria-label="ម៉ឺនុយ">
+      <a href="#" aria-current="page">ទំព័រដើម</a>
+      <a href="#">ក្រាហ្វ និងសញ្ញា</a>
+      <a href="#">សញ្ញា និងប្រវត្តិ</a>
+      <a href="#">សាក Trend</a>
+      <a href="#">AI Bot</a>
+      <a href="#">ការកំណត់</a>
+    </nav>
+    <span class="live"><i></i>LIVE</span>
+    <div class="lang"><span class="on">ខ្មែរ</span><span>EN</span></div>
+  </header>
+
+  <section class="hello">
+    <div><h1>សួស្តី, នេះជាថ្ងៃរបស់អ្នក</h1><p>AI Bot, សញ្ញា និងព័ត៌មានដែលប៉ះពាល់មាស នៅកន្លែងតែមួយ</p></div>
+    <span class="now">ពុធ 25 វិច្ឆិកា 2026 · ម៉ោងកម្ពុជា 22:10</span>
+  </section>
+
+  <main class="bento">
+
+    <section class="card hero s8">
+      <div class="label">ចំណេញថ្ងៃនេះ · AI Bot <span class="tag blue">DEMO</span>
+        <div class="tabs right"><button type="button" aria-pressed="true">ថ្ងៃនេះ</button><button type="button" aria-pressed="false">7 ថ្ងៃ</button><button type="button" aria-pressed="false">30 ថ្ងៃ</button></div>
+      </div>
+      <div class="big"><b>+$62.16</b><span class="tag up" style="font-size:13px;padding:5px 12px">▲ 12.3%</span><span class="muted">ធៀបនឹង balance ដើមថ្ងៃ</span></div>
+      <div class="minis">
+        <div class="mini"><span>Balance</span><b>$567.83</b></div>
+        <div class="mini"><span>Position បិទ</span><b>45</b></div>
+        <div class="mini"><span>អត្រាឈ្នះ</span><b>71%</b></div>
+        <div class="mini"><span>ខាតជាប់គ្នាធំបំផុត</span><b class="neg">−$19.59</b></div>
+      </div>
+      <div class="curve" role="img" aria-label="ចំណេញបូកសរុបពីម៉ោង 11:00 ឡើងដល់ +$62.16 នៅម៉ោង 22:00">
+        <div class="rest"><span>ម៉ោងសម្រាក 19:00–24:00</span></div>
+        <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="hero-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B6CF6" stop-opacity=".55"/><stop offset="1" stop-color="#3B6CF6" stop-opacity="0"/></linearGradient></defs>
+          <path class="fill" d="M0.0 190.0 C28.3 190.0 28.3 181.7 56.5 181.7 C79.0 181.7 79.0 176.9 101.4 176.9 C111.6 176.9 111.6 179.1 121.7 179.1 C181.9 179.1 181.9 176.6 242.0 176.6 C255.8 176.6 255.8 182.0 269.6 182.0 C346.4 182.0 346.4 130.5 423.2 130.5 C453.6 130.5 453.6 159.6 484.1 159.6 C555.8 159.6 555.8 108.6 627.5 108.6 C660.1 108.6 660.1 53.3 692.8 53.3 C783.3 53.3 783.3 100.9 873.9 100.9 C900.7 100.9 900.7 47.7 927.5 47.7 C942.0 47.7 942.0 39.0 956.5 39.0 L956.5 200 L0 200 Z"/>
+          <path class="line" d="M0.0 190.0 C28.3 190.0 28.3 181.7 56.5 181.7 C79.0 181.7 79.0 176.9 101.4 176.9 C111.6 176.9 111.6 179.1 121.7 179.1 C181.9 179.1 181.9 176.6 242.0 176.6 C255.8 176.6 255.8 182.0 269.6 182.0 C346.4 182.0 346.4 130.5 423.2 130.5 C453.6 130.5 453.6 159.6 484.1 159.6 C555.8 159.6 555.8 108.6 627.5 108.6 C660.1 108.6 660.1 53.3 692.8 53.3 C783.3 53.3 783.3 100.9 873.9 100.9 C900.7 100.9 900.7 47.7 927.5 47.7 C942.0 47.7 942.0 39.0 956.5 39.0"/>
+        </svg>
+        <i class="end"></i>
+        <div class="hours"><span style="left:0">11:00</span><span class="alt" style="left:17.4%">13:00</span><span style="left:34.8%">15:00</span><span class="alt" style="left:52.2%">17:00</span><span style="left:69.6%">19:00</span><span class="alt" style="left:87%">21:00</span></div>
+      </div>
+    </section>
+
+    <section class="card bot">
+      <div class="label">AI Bot <span class="tag yellow right">កំពុងសម្រាក</span></div>
+      <div class="ring">
+        <div class="dial">
+          <svg viewBox="0 0 116 116" aria-hidden="true"><circle class="track" cx="58" cy="58" r="46"/><circle class="prog" cx="58" cy="58" r="46" stroke-dasharray="182.1 289"/></svg>
+          <div><b>1:50</b><span>នៅសល់</span></div>
+        </div>
+        <div><h3>ចូលវិញ 00:00</h3><p>សម្រាកពី 19:00 ដល់ 24:00 ព្រោះម៉ោង New York ខាតក្នុងតេស្ត</p></div>
+      </div>
+      <div class="minis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="mini"><span>Entry ថ្ងៃនេះ</span><b>15</b></div><div class="mini"><span>កំពុងបើក</span><b>0</b></div></div>
+      <div class="rules"><span>Trend 15m + 1H</span><span>SL 3–5 លេខ</span><span>TP 1R · 2R · 3R</span><span>BE ពេល 2R</span><span>3 × 0.01 lot</span></div>
+      <div class="acts"><button type="button" class="btn go">មើល AI Bot</button><button type="button" class="btn">ឈប់ Bot</button></div>
+    </section>
+
+    <section class="card">
+      <div class="label"><span style="width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--tint-yellow);color:var(--gold);font:700 10px var(--display)">Au</span>XAUUSD <span class="muted right">Exness · spread $0.22</span></div>
+      <div class="price"><b>3,469.81</b><span class="tag down">▼ 1.92%</span></div>
+      <div class="spark">
+        <svg viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="តម្លៃមាសថ្ងៃនេះ ធ្លាក់ពី 3,537 មក 3,470">
+          <defs><linearGradient id="gold-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0443E" stop-opacity=".28"/><stop offset="1" stop-color="#F0443E" stop-opacity="0"/></linearGradient></defs>
+          <path class="fill" d="M0.0 6.0 C12.5 6.0 12.5 10.3 25.0 10.3 C37.5 10.3 37.5 15.3 50.0 15.3 C62.5 15.3 62.5 18.9 75.0 18.9 C87.5 18.9 87.5 12.4 100.0 12.4 C112.5 12.4 112.5 6.7 125.0 6.7 C137.5 6.7 137.5 11.0 150.0 11.0 C162.5 11.0 162.5 17.5 175.0 17.5 C187.5 17.5 187.5 26.8 200.0 26.8 C212.5 26.8 212.5 34.7 225.0 34.7 C237.5 34.7 237.5 45.4 250.0 45.4 C262.5 45.4 262.5 49.7 275.0 49.7 C287.5 49.7 287.5 54.0 300.0 54.0 L300 60 L0 60 Z"/>
+          <path class="line" d="M0.0 6.0 C12.5 6.0 12.5 10.3 25.0 10.3 C37.5 10.3 37.5 15.3 50.0 15.3 C62.5 15.3 62.5 18.9 75.0 18.9 C87.5 18.9 87.5 12.4 100.0 12.4 C112.5 12.4 112.5 6.7 125.0 6.7 C137.5 6.7 137.5 11.0 150.0 11.0 C162.5 11.0 162.5 17.5 175.0 17.5 C187.5 17.5 187.5 26.8 200.0 26.8 C212.5 26.8 212.5 34.7 225.0 34.7 C237.5 34.7 237.5 45.4 250.0 45.4 C262.5 45.4 262.5 49.7 275.0 49.7 C287.5 49.7 287.5 54.0 300.0 54.0"/>
+        </svg>
+      </div>
+      <div><div class="range"><i></i></div></div>
+      <div class="ends"><span>ទាប 24h <b>3,460.88</b></span><span>ខ្ពស់ 24h <b>3,632.18</b></span></div>
+    </section>
+
+    <section class="card">
+      <div class="label">សញ្ញា AI ឥឡូវ <a class="link right" href="#">មើលក្រាហ្វ →</a></div>
+      <div>
+        <div class="sig"><span class="tf">5m</span><b>WAIT</b><div class="meter"><i style="width:34%"></i></div><em>34%</em></div>
+        <div class="sig sell"><span class="tf">15m</span><b>SELL</b><div class="meter"><i style="width:72%"></i></div><em>72%</em></div>
+        <div class="sig sell"><span class="tf">1h</span><b>SELL</b><div class="meter"><i style="width:68%"></i></div><em>68%</em></div>
+        <div class="sig"><span class="tf">4h</span><b>WAIT</b><div class="meter"><i style="width:41%"></i></div><em>41%</em></div>
+      </div>
+      <p class="muted" style="font-size:12px;margin-top:auto">សាក Trend៖ រង់ចាំ 15m បិទក្រោម 3,455.20</p>
+    </section>
+
+    <section class="card next">
+      <div class="label">ព័ត៌មានបន្ទាប់ <span class="tag down right">ផលប៉ះពាល់ខ្ពស់</span></div>
+      <div><h3>Core PCE Price Index m/m</h3><p class="muted" style="font-size:13px">USD · ព្រហស្បតិ៍ 20:30 · ព្យាករណ៍ 0.2% · លើកមុន 0.3%</p></div>
+      <div class="clock" aria-label="នៅសល់ 22 ម៉ោង 20 នាទី 14 វិនាទី">22<small>ម៉ោង</small>20<small>នាទី</small>14<small>វិនាទី</small></div>
+      <div class="toggle"><div><strong>ឈប់ bot ជុំវិញព័ត៌មាន</strong><small>30 នាទីមុន និង 30 នាទីក្រោយព័ត៌មានក្រហម</small></div><button type="button" class="switch" id="news-pause" aria-pressed="true" aria-label="ឈប់ bot ជុំវិញព័ត៌មាន"></button></div>
+    </section>
+
+    <section class="card cal s8">
+      <div class="label"><span style="font:600 18px var(--display);color:var(--text)">ប្រតិទិនព័ត៌មាន</span><span class="tag">USD</span><span class="tag down">ផលប៉ះពាល់ខ្ពស់</span><span class="tag">ម៉ោងកម្ពុជា</span><span class="tag blue right">ទិន្នន័យគំរូ</span></div>
+      <div class="week">
+        <div class="day">ច<b>23</b><i></i></div>
+        <div class="day">អ<b>24</b><i><u></u></i></div>
+        <div class="day today">ពុ<b>25</b><i><u></u><u></u></i></div>
+        <div class="day">ព្រ<b>26</b><i><u></u></i></div>
+        <div class="day">សុ<b>27</b><i><u></u></i></div>
+        <div class="day off">ស<b>28</b><i></i></div>
+        <div class="day off">អា<b>29</b><i></i></div>
+      </div>
+      <div class="events">
+        <div class="ev"><time><b>19:30</b>ពុធ 25</time><div class="name"><u></u>Unemployment Claims</div><div class="nums"><span>ព្យាករណ៍ <b>225K</b></span><span>មុន <b>220K</b></span><span>ចេញ <b class="pos">216K</b></span></div><span class="tag up">ចេញហើយ</span></div>
+        <div class="ev"><time><b>20:30</b>ពុធ 25</time><div class="name"><u></u>Prelim GDP q/q</div><div class="nums"><span>ព្យាករណ៍ <b>2.8%</b></span><span>មុន <b>3.0%</b></span><span>ចេញ <b>2.8%</b></span></div><span class="tag up">ចេញហើយ</span></div>
+        <div class="ev next-up"><time><b>20:30</b>ព្រហស្បតិ៍ 26</time><div class="name"><u></u>Core PCE Price Index m/m</div><div class="nums"><span>ព្យាករណ៍ <b>0.2%</b></span><span>មុន <b>0.3%</b></span></div><span class="tag blue">Bot ឈប់ 20:00–21:00</span></div>
+        <div class="ev"><time><b>22:00</b>សុក្រ 27</time><div class="name"><u></u>Revised UoM Consumer Sentiment</div><div class="nums"><span>ព្យាករណ៍ <b>71.0</b></span><span>មុន <b>70.5</b></span></div><span class="tag">Bot ឈប់ 21:30–22:30</span></div>
+        <div class="ev"><time><b>20:30</b>សុក្រ 4 ធ្នូ</time><div class="name"><u></u>Non-Farm Employment Change</div><div class="nums"><span>ព្យាករណ៍ <b>165K</b></span><span>មុន <b>150K</b></span></div><span class="tag">Bot ឈប់ 20:00–21:00</span></div>
+        <div class="ev"><time><b>02:00</b>ព្រហស្បតិ៍ 10 ធ្នូ</time><div class="name"><u></u>FOMC Statement · Federal Funds Rate</div><div class="nums"><span>ព្យាករណ៍ <b>4.25%</b></span><span>មុន <b>4.50%</b></span></div><span class="tag">Bot ឈប់ 01:30–02:30</span></div>
+      </div>
+    </section>
+
+    <section class="card news">
+      <div class="label"><span style="font:600 18px var(--display);color:var(--text)">ព័ត៌មានប៉ះពាល់មាស</span><span class="tag blue right">គំរូ</span></div>
+      <div class="feed">
+        <article><div class="meta"><span class="tag">Fed</span>35 នាទីមុន<span class="tag down">មាស ↓</span></div><p>មន្ត្រី Fed បង្ហាញថាមិនប្រញាប់កាត់អត្រាការប្រាក់</p></article>
+        <article><div class="meta"><span class="tag">USD</span>2 ម៉ោងមុន<span class="tag up">មាស ↑</span></div><p>សន្ទស្សន៍ដុល្លារធ្លាក់ដល់កម្រិតទាបបំផុតក្នុង 2 សប្តាហ៍</p></article>
+        <article><div class="meta"><span class="tag">ភូមិសាស្ត្រនយោបាយ</span>4 ម៉ោងមុន<span class="tag up">មាស ↑</span></div><p>ភាពតានតឹងកើនឡើង អ្នកវិនិយោគងាកទៅរកទ្រព្យសុវត្ថិភាព</p></article>
+        <article><div class="meta"><span class="tag">ធនាគារកណ្តាល</span>5 ម៉ោងមុន<span class="tag up">មាស ↑</span></div><p>ធនាគារកណ្តាលបន្តទិញមាសបន្ថែមក្នុងទុនបម្រុង</p></article>
+        <article><div class="meta"><span class="tag">Yields</span>6 ម៉ោងមុន<span class="tag down">មាស ↓</span></div><p>ទិន្នផលសញ្ញាប័ណ្ណអាមេរិក 10 ឆ្នាំឡើង មុនទិន្នន័យ PCE</p></article>
+      </div>
+      <a class="link" href="#" style="margin-top:auto">មើលព័ត៌មានទាំងអស់ →</a>
+    </section>
+
+  </main>
+  <p class="foot">នេះជា mockup សម្រាប់ពិនិត្យការរចនា។ លេខរបស់ bot យកពីថ្ងៃ 25 វិច្ឆិកា; សញ្ញា ប្រតិទិន និងព័ត៌មានជាទិន្នន័យគំរូ។ មិនមែនជាការណែនាំហិរញ្ញវត្ថុទេ។</p>
+</div>
+
+<script>
+document.getElementById('news-pause').addEventListener('click', (e) => {
+  const b = e.currentTarget;
+  b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+});
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+}));
+</script>
+</body></html>

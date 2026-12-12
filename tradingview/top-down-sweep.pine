@@ -1,0 +1,144 @@
+//@version=6
+// GoldSniper · Top-down Sweep (XAUUSD, 5m chart)
+// The same rule as the GoldSniper website's "Top-down Sweep · 5m" signal.
+//
+// BUY (SELL is the mirror image):
+//   1. Trend: on the last closed 1H candle, close > EMA20 > EMA50.
+//   2. Sweep: a 5m candle trades below the low of the last closed 15m candle.
+//      The setup then waits up to 24 five-minute candles (2 hours).
+//      A 5m close under the 1H EMA50 cancels it.
+//   3. Entry: a 5m candle closes above the highest high of the 6 candles before it
+//      (market structure shift), in London + New York hours (07:00-20:00 UTC).
+//   4. SL: 0.10 under the lowest low since the sweep. Skipped if the SL is
+//      under $10 or over $15 from the entry.
+//   5. TP1 / TP2 / TP3 = 1.5R / 3R / 4.5R. After TP1 the stop goes to the entry,
+//      after TP2 it goes to TP1.
+//
+// Hourly and 15m candles are built from the 5m bars themselves, so the
+// indicator reads exactly what the website reads. Use it on a 5m chart only.
+// Not financial advice: test on a demo account first.
+indicator("GoldSniper · Top-down Sweep", shorttitle = "TDS", overlay = true, max_labels_count = 500, max_lines_count = 500)
+
+// ---- settings (same defaults as the website)
+sweepTf   = input.string("15m", "Sweep candle", options = ["15m", "1H"])
+waitBars  = input.int(24, "Wait for MSS (5m candles)", minval = 1, maxval = 100)
+hoursOpt  = input.string("London + NY", "Hours", options = ["London + NY", "All hours"])
+minSl     = input.float(10.0, "Smallest SL ($)", minval = 0)
+maxSl     = input.float(15.0, "Largest SL ($)", minval = 0)
+tp1R      = input.float(1.5, "TP1 (R)", minval = 0.1)
+tp2R      = input.float(3.0, "TP2 (R)", minval = 0.1)
+tp3R      = input.float(4.5, "TP3 (R)", minval = 0.1)
+showEma   = input.bool(true, "Show 1H EMA20 / EMA50")
+showZone  = input.bool(true, "Show sweep level and waiting setup")
+showSkip  = input.bool(true, "Mark setups skipped for SL size")
+showTrade = input.bool(true, "Draw entry, SL and TP lines")
+lineLen   = input.int(36, "Line length (bars)", minval = 5, maxval = 300)
+
+const int HOUR = 3600000
+const int M15  = 900000
+isFive = timeframe.period == "5"
+swMs   = sweepTf == "1H" ? HOUR : M15
+k20    = 2.0 / 21.0
+k50    = 2.0 / 51.0
+
+// ---- 1H candles and EMAs, from the 5m bars: an hour closes when a 5m bar's close time is on the hour
+var int   hCount = 0
+var float hClose = na
+var float e20    = na
+var float e50    = na
+if time_close % HOUR == 0
+    hClose := close
+    e20    := na(e20) ? close : close * k20 + e20 * (1 - k20)
+    e50    := na(e50) ? close : close * k50 + e50 * (1 - k50)
+    hCount += 1
+
+// ---- the sweep candle (15m or 1H): its high and low once it has closed
+var float curH = na
+var float curL = na
+var float swH  = na
+var float swL  = na
+curH := na(curH) ? high : math.max(curH, high)
+curL := na(curL) ? low : math.min(curL, low)
+if time_close % swMs == 0
+    swH  := curH
+    swL  := curL
+    curH := na
+    curL := na
+
+// ---- market structure: highest high / lowest low of the 6 candles before this one
+mssH = ta.highest(high, 6)[1]
+mssL = ta.lowest(low, 6)[1]
+
+// ---- the rule
+var int   armDir   = 0
+var float armExt   = na
+var int   armUntil = 0
+var float armZone  = na
+int   sig   = 0
+float stop  = na
+float zone  = na
+int   bias  = 0
+ready = isFive and hCount >= 61 and not na(swL) and not na(mssH)
+if ready
+    bias := hClose > e20 and e20 > e50 ? 1 : hClose < e20 and e20 < e50 ? -1 : 0
+    zone := bias > 0 ? swL : bias < 0 ? swH : na
+    if bias == 0
+        armDir := 0
+    else
+        if armDir != 0 and (armDir != bias or bar_index > armUntil)
+            armDir := 0
+        touched = bias > 0 ? low <= zone : high >= zone
+        if touched
+            if armDir == 0
+                armDir   := bias
+                armExt   := bias > 0 ? low : high
+                armUntil := bar_index + waitBars
+                armZone  := zone
+            else
+                armExt := bias > 0 ? math.min(armExt, low) : math.max(armExt, high)
+            if bias > 0 ? close < e50 : close > e50
+                armDir := 0 // closed beyond the 1H EMA50
+        else if armDir != 0
+            armExt := bias > 0 ? math.min(armExt, low) : math.max(armExt, high)
+            if bias > 0 ? close > mssH : close < mssL
+                h = hour(time_close, "UTC")
+                inHours = hoursOpt == "All hours" or (h >= 7 and h < 20)
+                if inHours
+                    sig  := bias
+                    stop := armExt - bias * 0.1
+                armDir := 0
+
+entry = close
+risk  = sig != 0 ? sig * (entry - stop) : na
+good  = sig != 0 and risk >= minSl and risk <= maxSl
+skip  = sig != 0 and not good
+
+// ---- drawing
+plot(showEma and isFive ? e20 : na, "1H EMA20", color.new(#F5B83D, 0), 1, plot.style_stepline)
+plot(showEma and isFive ? e50 : na, "1H EMA50", color.new(#8A7FF0, 0), 2, plot.style_stepline)
+plot(showZone and bias != 0 ? zone : na, "Sweep level", bias > 0 ? color.new(#14D98A, 30) : color.new(#FF3A3A, 30), 1, plot.style_circles)
+bgcolor(showZone and armDir != 0 ? (armDir > 0 ? color.new(#14D98A, 92) : color.new(#FF3A3A, 92)) : na, title = "Waiting for MSS")
+
+f(x) => str.tostring(x, format.mintick)
+if good and barstate.isconfirmed
+    tp1 = entry + sig * tp1R * risk
+    tp2 = entry + sig * tp2R * risk
+    tp3 = entry + sig * tp3R * risk
+    txt = (sig > 0 ? "BUY" : "SELL") + " TDS\nEntry " + f(entry) + "\nSL " + f(stop) + "  ($" + str.tostring(risk, "#.##") + ")\nTP1 " + f(tp1) + "\nTP2 " + f(tp2) + "\nTP3 " + f(tp3)
+    label.new(bar_index, sig > 0 ? low : high, txt, style = sig > 0 ? label.style_label_up : label.style_label_down, color = sig > 0 ? #14D98A : #FF3A3A, textcolor = color.black, size = size.small)
+    if showTrade
+        line.new(bar_index, entry, bar_index + lineLen, entry, color = #3D8BFF, width = 2)
+        line.new(bar_index, stop, bar_index + lineLen, stop, color = #FF3A3A, style = line.style_dashed)
+        line.new(bar_index, tp1, bar_index + lineLen, tp1, color = #14D98A, style = line.style_dotted)
+        line.new(bar_index, tp2, bar_index + lineLen, tp2, color = #14D98A, style = line.style_dotted)
+        line.new(bar_index, tp3, bar_index + lineLen, tp3, color = #14D98A, style = line.style_dashed)
+    alert((sig > 0 ? "BUY" : "SELL") + " XAUUSD TDS · Entry " + f(entry) + " · SL " + f(stop) + " · TP1 " + f(tp1) + " · TP2 " + f(tp2) + " · TP3 " + f(tp3), alert.freq_once_per_bar_close)
+
+if showSkip and skip and barstate.isconfirmed
+    label.new(bar_index, sig > 0 ? low : high, "skip: SL $" + str.tostring(risk, "#.#"), style = sig > 0 ? label.style_label_up : label.style_label_down, color = color.new(color.gray, 40), textcolor = color.white, size = size.tiny)
+
+alertcondition(good and sig > 0, "TDS BUY", "XAUUSD Top-down Sweep BUY")
+alertcondition(good and sig < 0, "TDS SELL", "XAUUSD Top-down Sweep SELL")
+
+if barstate.islast and not isFive
+    label.new(bar_index, high, "Top-down Sweep: use a 5m chart", color = color.orange, textcolor = color.black)

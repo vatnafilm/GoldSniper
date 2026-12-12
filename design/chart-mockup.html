@@ -1,0 +1,235 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>body{margin:0}</style></head><body><title>GoldSignal Chart Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: three things only. The price, the chart as the lit stage, and one strip that tells the trade from SL to TP2. Same look as the home page: black, one blue light, big numbers. */
+:root {
+  color-scheme: dark;
+  --bg: #060608; --card: #0F0F14; --card-2: #15151C; --well: #0A0A0E;
+  --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .16);
+  --text: #F4F5F8; --text-2: #B3B6C2; --muted: #767A88;
+  --blue: #3B6CF6; --blue-2: #86A4FF; --violet: #A66BFF; --gold: #F0B84A; --orange: #F0A85A;
+  --up: #2FD06B; --down: #F0443E;
+  --glow: rgba(59, 108, 246, .34); --glow-violet: rgba(166, 107, 255, .14);
+  --tint-up: rgba(47, 208, 107, .14); --tint-down: rgba(240, 68, 62, .15); --tint-yellow: rgba(242, 194, 48, .14);
+  --display: 'Space Grotesk', 'Kantumruy Pro', system-ui, sans-serif;
+  --ui: Inter, 'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 14px/1.55 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--blue-2); outline-offset: 2px; }
+.page { max-width: 1600px; margin: 0 auto; padding-block: 18px 40px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 18px; background: radial-gradient(60% 420px at 50% 0, var(--glow), transparent 72%) no-repeat; }
+
+.top { display: flex; align-items: center; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 19px var(--display); letter-spacing: -.02em; }
+.mark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--blue), var(--violet)); box-shadow: 0 8px 24px var(--glow); }
+.mark svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.menu { margin: 0 auto; display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.menu a { padding: 8px 16px; border-radius: 999px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.menu a[aria-current] { background: var(--blue); color: #fff; font-weight: 600; box-shadow: 0 6px 22px var(--glow); }
+.live { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; background: var(--tint-up); color: var(--up); font-size: 12px; font-weight: 600; }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 4px var(--tint-up); }
+
+/* the price */
+.bar { display: flex; align-items: center; gap: 14px 18px; flex-wrap: wrap; padding-top: 18px; }
+.coin { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--tint-yellow); color: var(--gold); font: 700 15px var(--display); box-shadow: inset 0 0 0 1px rgba(240, 184, 74, .4); }
+.sym small { display: block; color: var(--muted); font-size: 12.5px; }
+.sym b { font: 700 46px/1.05 var(--display); letter-spacing: -.04em; }
+.chg { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; background: var(--tint-down); color: var(--down); font-size: 13px; font-weight: 600; }
+.seg { margin-left: auto; display: flex; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.seg button { min-width: 52px; padding: 8px 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 13px; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: #fff; box-shadow: 0 6px 22px var(--glow); }
+.ghost { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--text-2); font-size: 13px; font-weight: 500; }
+.ghost b { padding: 0 7px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 11px; font-weight: 600; }
+.ghost svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ghost.icon { width: 42px; padding: 0; justify-content: center; }
+
+/* the stage */
+.stage { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid var(--line-2); background: radial-gradient(70% 90% at 0 0, var(--glow), transparent 60%), radial-gradient(50% 70% at 100% 0, var(--glow-violet), transparent 62%), linear-gradient(180deg, var(--card-2), var(--card)); }
+.ohlc { position: absolute; top: 16px; left: 20px; display: flex; gap: 14px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.ohlc b { font-weight: 600; color: var(--text-2); } .ohlc i { display: inline-block; width: 14px; height: 3px; border-radius: 3px; margin-right: 6px; vertical-align: middle; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.plot { overflow-x: auto; scrollbar-width: none; }
+.plot svg { display: block; width: 100%; height: auto; min-width: 760px; }
+.plot .g { stroke: rgba(255, 255, 255, .055); stroke-width: 1; }
+.plot .ax { fill: var(--muted); font: 11px var(--ui); }
+.plot .v { opacity: .14; } .plot .v.up { fill: var(--up); } .plot .v.dn { fill: var(--down); }
+.plot .w { stroke-width: 1.4; stroke-linecap: round; } .plot .w.up, .plot .b.up { stroke: var(--up); fill: var(--up); } .plot .w.dn, .plot .b.dn { stroke: var(--down); fill: var(--down); } .plot .b { stroke: none; }
+.plot .e20 { fill: none; stroke: var(--blue-2); stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(134, 164, 255, .7)); }
+.plot .e50 { fill: none; stroke: var(--orange); stroke-width: 1.8; stroke-linejoin: round; opacity: .9; }
+.plot .lv { stroke-width: 1.1; stroke-dasharray: 5 5; } .plot .lv.sl { stroke: var(--down); } .plot .lv.tp { stroke: var(--up); } .plot .lv.en { stroke: var(--blue-2); stroke-dasharray: none; }
+.plot .lv-t { font: 700 10px var(--ui); letter-spacing: .05em; } .plot .lv-t.sl { fill: var(--down); } .plot .lv-t.tp { fill: var(--up); } .plot .lv-t.en { fill: var(--blue-2); }
+.plot .tag.sl { fill: var(--down); } .plot .tag.tp { fill: var(--up); } .plot .tag.en { fill: var(--blue); } .plot .tag.now { fill: #fff; }
+.plot .tag-t { fill: #fff; font: 600 11px var(--ui); } .plot .tag-t.tp, .plot .tag-t.now { fill: #07130B; }
+.plot .now { stroke: rgba(255, 255, 255, .5); stroke-width: 1; stroke-dasharray: 2 5; }
+.plot .dot { fill: #fff; filter: drop-shadow(0 0 8px #fff); }
+.plot .pulse { fill: none; stroke: #fff; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: pulse 1.8s ease-out infinite; }
+@keyframes pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(3.4); opacity: 0; } }
+.plot .mk rect, .plot .mk path { fill: var(--down); } .plot .mk rect { filter: drop-shadow(0 6px 12px rgba(240, 68, 62, .5)); } .plot .mk text { fill: #fff; font: 700 11px var(--ui); letter-spacing: .04em; }
+
+/* the trade, in one strip */
+.signal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 28px; padding: 20px 24px; border-radius: 24px; border: 1px solid var(--line); background: radial-gradient(40% 160% at 0 50%, rgba(240, 68, 62, .16), transparent 70%), linear-gradient(180deg, var(--card-2), var(--card)); }
+.call b { display: block; font: 700 46px/1 var(--display); letter-spacing: -.04em; color: var(--down); }
+.call span { font-size: 12.5px; color: var(--muted); }
+.track { position: relative; padding: 26px 0 38px; }
+.rail { position: relative; height: 6px; border-radius: 999px; background: linear-gradient(90deg, rgba(240, 68, 62, .45) 0 25%, rgba(47, 208, 107, .28) 25% 100%); }
+.rail .fill { position: absolute; left: 25%; width: 7.4%; top: 0; bottom: 0; border-radius: 999px; background: var(--up); box-shadow: 0 0 12px var(--up); }
+.rail u { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--bg); border: 3px solid var(--c); }
+.rail u.done { background: var(--c); box-shadow: 0 0 12px var(--c); }
+.rail .here { position: absolute; top: 50%; left: 32.4%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgba(255, 255, 255, .14), 0 0 18px #fff; }
+.rail .here span { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 2px 9px; border-radius: 999px; background: #fff; color: #0A0A0E; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.marks { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; }
+.marks div { position: absolute; transform: translateX(-50%); text-align: center; line-height: 1.25; white-space: nowrap; }
+.marks div:first-child { transform: none; text-align: left; } .marks div:last-child { transform: translateX(-100%); text-align: right; }
+.marks span { display: block; font-size: 10.5px; font-weight: 600; color: var(--c); letter-spacing: .04em; } .marks b { font: 600 13.5px var(--display); }
+.ring { position: relative; width: 78px; height: 78px; color: var(--down); }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); } .ring circle { fill: none; stroke-width: 7; stroke-linecap: round; } .ring .t { stroke: var(--line); } .ring .p { stroke: currentColor; }
+.ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--text); } .ring b { font: 700 19px/1.1 var(--display); } .ring span { font-size: 9.5px; color: var(--muted); }
+.more svg { transition: transform .15s; } .more[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.box { padding: 20px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, var(--card-2), var(--card)); min-width: 0; }
+.box h3 { font: 600 16px var(--display); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; } .box h3 span { margin-left: auto; font: 500 12px var(--ui); color: var(--muted); }
+.box li, .box p { font-size: 13px; color: var(--text-2); line-height: 1.7; }
+.box ul { list-style: none; margin: 0; padding: 0; }
+.box li { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); } .box li:first-child { border-top: 0; }
+.box li::before { content: "✓"; color: var(--up); font-weight: 700; } .box li b { margin-left: auto; padding-left: 10px; color: var(--text); font-weight: 500; white-space: nowrap; }
+.box dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 13px; color: var(--text-2); } .box dd { margin: 0; color: var(--text); font-weight: 500; text-align: right; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.card { display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 24px; border: 1px solid var(--line); background: linear-gradient(180deg, var(--card-2), var(--card)); min-width: 0; }
+.card h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 600 18px var(--display); } .card h3 .tag { margin-left: auto; }
+.tag { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font: 600 11px var(--ui); white-space: nowrap; background: var(--line); color: var(--text-2); }
+.tag.up { background: var(--tint-up); color: var(--up); } .tag.blue { background: rgba(59, 108, 246, .18); color: var(--blue-2); }
+.muted { color: var(--muted); font-size: 12px; } .pos { color: var(--up); } .neg { color: var(--down); } .gold { color: var(--gold); }
+.score { display: flex; gap: 4px; } .score i { flex: 1; height: 5px; border-radius: 999px; background: var(--up); box-shadow: 0 0 10px rgba(47, 208, 107, .35); }
+.why { list-style: none; margin: 0; padding: 0; }
+.why li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
+.why li:first-child { border-top: 0; padding-top: 2px; }
+.why i { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--tint-up); color: var(--up); font-style: normal; font-weight: 700; }
+.why b { font: 600 13.5px var(--display); color: var(--text); white-space: nowrap; }
+.quote { margin: 0; padding-left: 14px; border-left: 3px solid var(--blue); font-size: 14.5px; line-height: 1.8; }
+.risk { font-size: 13px; line-height: 1.7; color: var(--text-2); } .risk b { color: var(--text); }
+.row-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: auto; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stats div { padding: 11px 14px; border-radius: 16px; background: var(--well); border: 1px solid var(--line); } .stats span { display: block; font-size: 11px; color: var(--muted); } .stats b { font: 600 17px/1.4 var(--display); }
+.profile { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 5px 12px; align-items: center; font-size: 11px; color: var(--muted); }
+.profile i { height: 8px; border-radius: 999px; background: var(--line-2); } .profile i.va { background: var(--blue); opacity: .75; } .profile i.poc { background: var(--gold); opacity: 1; box-shadow: 0 0 12px rgba(240, 184, 74, .45); }
+.profile .here { color: var(--text); font-weight: 700; } .profile i.here { background: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .5); }
+.foot { font-size: 11.5px; color: var(--muted); }
+
+@media (max-width: 1000px) {
+  .signal { grid-template-columns: minmax(0, 1fr) auto; gap: 16px 20px; } .track { grid-column: 1 / -1; order: 3; } .more { grid-column: 1 / -1; order: 4; justify-content: center; }
+  .trio { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .page { padding-block: 12px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); gap: 12px; }
+  .top { flex-wrap: wrap; gap: 10px; } .brand { margin-right: auto; } .menu { order: 3; width: 100%; margin: 0; }
+  .bar { padding-top: 10px; } .sym b { font-size: 36px; } .coin { width: 44px; height: 44px; }
+  .bar .ghost.icon { display: none; } .seg { margin-left: 0; flex: 1; } .seg button { flex: 1; min-width: 0; padding-inline: 8px; }
+  .ohlc span:nth-child(-n+3) { display: none; }
+  .trio { gap: 12px; } .card { padding: 18px; border-radius: 20px; }
+  .signal { padding: 18px; border-radius: 20px; } .call b { font-size: 40px; } .marks b { font-size: 12px; } .stage { border-radius: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .plot .pulse { animation: none; opacity: 0; } .more svg { transition: none; } }
+</style>
+
+<div class="page">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M4 16l5-5 4 3 7-8M15 6h5v5"/></svg></span>GoldSignal</div>
+    <nav class="menu" aria-label="ម៉ឺនុយ">
+      <a href="#">ទំព័រដើម</a>
+      <a href="#" aria-current="page">ក្រាហ្វ និងសញ្ញា</a>
+      <a href="#">សញ្ញា និងប្រវត្តិ</a>
+      <a href="#">សាក Trend</a>
+      <a href="#">AI Bot</a>
+      <a href="#">ការកំណត់</a>
+    </nav>
+    <span class="live"><i></i>LIVE</span>
+  </header>
+
+  <section class="bar">
+    <span class="coin">Au</span>
+    <div class="sym"><small>XAUUSD · មាស · Exness</small><b>3,457.20</b></div>
+    <span class="chg">▼ 3.71% ថ្ងៃនេះ</span>
+    <div class="seg" role="group" aria-label="Timeframe"><button type="button" aria-pressed="true">5m</button><button type="button" aria-pressed="false">15m</button><button type="button" aria-pressed="false">1h</button><button type="button" aria-pressed="false">4h</button></div>
+    <button type="button" class="ghost"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"/></svg>Indicator <b>2</b></button>
+    <button type="button" class="ghost icon" aria-label="ពេញអេក្រង់"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </section>
+
+  <section class="stage">
+    <div class="ohlc"><span>O <b>3,452.46</b></span><span>H <b>3,458.71</b></span><span>L <b>3,450.88</b></span><span>C <b>3,457.20</b></span><span><i style="--c:var(--blue-2)"></i>EMA 20</span><span><i style="--c:var(--orange)"></i>EMA 50</span></div>
+    <div class="plot" id="plot"><svg viewBox="0 0 1400 640" role="img" aria-label="ក្រាហ្វទៀន 5 នាទីរបស់ XAUUSD ជាមួយបន្ទាត់ Entry, SL, TP1 និង TP2"><defs><linearGradient id="zs" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#F0443E" stop-opacity=".22"/><stop offset="1" stop-color="#F0443E" stop-opacity=".04"/></linearGradient><linearGradient id="zt" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#2FD06B" stop-opacity=".18"/><stop offset="1" stop-color="#2FD06B" stop-opacity=".03"/></linearGradient></defs><line class="g" x1="0" x2="1312" y1="521.9" y2="521.9"/><text class="ax" x="1326" y="525.9">3,420.00</text><line class="g" x1="0" x2="1312" y1="449.3" y2="449.3"/><text class="ax" x="1326" y="453.3">3,440.00</text><line class="g" x1="0" x2="1312" y1="376.6" y2="376.6"/><text class="ax" x="1326" y="380.6">3,460.00</text><line class="g" x1="0" x2="1312" y1="304.0" y2="304.0"/><text class="ax" x="1326" y="308.0">3,480.00</text><line class="g" x1="0" x2="1312" y1="231.4" y2="231.4"/><text class="ax" x="1326" y="235.4">3,500.00</text><line class="g" x1="0" x2="1312" y1="158.7" y2="158.7"/><text class="ax" x="1326" y="162.7">3,520.00</text><line class="g" x1="0" x2="1312" y1="86.1" y2="86.1"/><text class="ax" x="1326" y="90.1">3,540.00</text><text class="ax" x="129.4" y="614" text-anchor="middle">17:10</text><text class="ax" x="323.8" y="614" text-anchor="middle">18:10</text><text class="ax" x="518.3" y="614" text-anchor="middle">19:10</text><text class="ax" x="712.7" y="614" text-anchor="middle">20:10</text><text class="ax" x="907.1" y="614" text-anchor="middle">21:10</text><text class="ax" x="1101.6" y="614" text-anchor="middle">22:10</text><text class="ax" x="1296.0" y="614" text-anchor="middle">23:10</text><rect class="v dn" x="11.5" y="558.7" width="9" height="21.3" rx="1.5"/><rect class="v up" x="27.7" y="551.8" width="9" height="28.2" rx="1.5"/><rect class="v up" x="43.9" y="561.7" width="9" height="18.3" rx="1.5"/><rect class="v up" x="60.1" y="556.2" width="9" height="23.8" rx="1.5"/><rect class="v up" x="76.3" y="555.8" width="9" height="24.2" rx="1.5"/><rect class="v dn" x="92.5" y="560.0" width="9" height="20.0" rx="1.5"/><rect class="v up" x="108.7" y="542.6" width="9" height="37.4" rx="1.5"/><rect class="v dn" x="124.9" y="524.5" width="9" height="55.5" rx="1.5"/><rect class="v up" x="141.1" y="539.8" width="9" height="40.2" rx="1.5"/><rect class="v dn" x="157.3" y="543.7" width="9" height="36.3" rx="1.5"/><rect class="v up" x="173.5" y="554.8" width="9" height="25.2" rx="1.5"/><rect class="v dn" x="189.7" y="540.3" width="9" height="39.7" rx="1.5"/><rect class="v dn" x="205.9" y="569.1" width="9" height="10.9" rx="1.5"/><rect class="v dn" x="222.1" y="513.9" width="9" height="66.1" rx="1.5"/><rect class="v up" x="238.3" y="561.7" width="9" height="18.3" rx="1.5"/><rect class="v dn" x="254.5" y="544.0" width="9" height="36.0" rx="1.5"/><rect class="v dn" x="270.7" y="550.2" width="9" height="29.8" rx="1.5"/><rect class="v up" x="286.9" y="544.3" width="9" height="35.7" rx="1.5"/><rect class="v up" x="303.1" y="561.1" width="9" height="18.9" rx="1.5"/><rect class="v dn" x="319.3" y="537.8" width="9" height="42.2" rx="1.5"/><rect class="v up" x="335.6" y="559.9" width="9" height="20.1" rx="1.5"/><rect class="v up" x="351.8" y="564.2" width="9" height="15.8" rx="1.5"/><rect class="v up" x="368.0" y="548.5" width="9" height="31.5" rx="1.5"/><rect class="v dn" x="384.2" y="560.8" width="9" height="19.2" rx="1.5"/><rect class="v dn" x="400.4" y="544.2" width="9" height="35.8" rx="1.5"/><rect class="v dn" x="416.6" y="514.6" width="9" height="65.4" rx="1.5"/><rect class="v up" x="432.8" y="549.9" width="9" height="30.1" rx="1.5"/><rect class="v dn" x="449.0" y="517.0" width="9" height="63.0" rx="1.5"/><rect class="v up" x="465.2" y="565.6" width="9" height="14.4" rx="1.5"/><rect class="v dn" x="481.4" y="527.3" width="9" height="52.7" rx="1.5"/><rect class="v dn" x="497.6" y="542.5" width="9" height="37.5" rx="1.5"/><rect class="v up" x="513.8" y="554.6" width="9" height="25.4" rx="1.5"/><rect class="v up" x="530.0" y="563.7" width="9" height="16.3" rx="1.5"/><rect class="v dn" x="546.2" y="513.6" width="9" height="66.4" rx="1.5"/><rect class="v dn" x="562.4" y="544.4" width="9" height="35.6" rx="1.5"/><rect class="v up" x="578.6" y="541.9" width="9" height="38.1" rx="1.5"/><rect class="v dn" x="594.8" y="551.5" width="9" height="28.5" rx="1.5"/><rect class="v dn" x="611.0" y="516.7" width="9" height="63.3" rx="1.5"/><rect class="v up" x="627.2" y="548.0" width="9" height="32.0" rx="1.5"/><rect class="v dn" x="643.4" y="532.8" width="9" height="47.2" rx="1.5"/><rect class="v up" x="659.6" y="556.7" width="9" height="23.3" rx="1.5"/><rect class="v up" x="675.8" y="539.7" width="9" height="40.3" rx="1.5"/><rect class="v dn" x="692.0" y="553.9" width="9" height="26.1" rx="1.5"/><rect class="v up" x="708.2" y="526.0" width="9" height="54.0" rx="1.5"/><rect class="v dn" x="724.4" y="564.2" width="9" height="15.8" rx="1.5"/><rect class="v up" x="740.6" y="570.7" width="9" height="9.3" rx="1.5"/><rect class="v dn" x="756.8" y="561.2" width="9" height="18.8" rx="1.5"/><rect class="v dn" x="773.0" y="540.3" width="9" height="39.7" rx="1.5"/><rect class="v dn" x="789.2" y="519.7" width="9" height="60.3" rx="1.5"/><rect class="v dn" x="805.4" y="540.1" width="9" height="39.9" rx="1.5"/><rect class="v dn" x="821.6" y="542.7" width="9" height="37.3" rx="1.5"/><rect class="v dn" x="837.8" y="539.2" width="9" height="40.8" rx="1.5"/><rect class="v dn" x="854.0" y="543.5" width="9" height="36.5" rx="1.5"/><rect class="v dn" x="870.2" y="545.7" width="9" height="34.3" rx="1.5"/><rect class="v dn" x="886.4" y="547.5" width="9" height="32.5" rx="1.5"/><rect class="v dn" x="902.6" y="553.3" width="9" height="26.7" rx="1.5"/><rect class="v dn" x="918.8" y="545.2" width="9" height="34.8" rx="1.5"/><rect class="v dn" x="935.0" y="516.7" width="9" height="63.3" rx="1.5"/><rect class="v dn" x="951.2" y="571.4" width="9" height="8.6" rx="1.5"/><rect class="v dn" x="967.4" y="517.5" width="9" height="62.5" rx="1.5"/><rect class="v dn" x="983.7" y="532.0" width="9" height="48.0" rx="1.5"/><rect class="v dn" x="999.9" y="532.1" width="9" height="47.9" rx="1.5"/><rect class="v dn" x="1016.1" y="558.7" width="9" height="21.3" rx="1.5"/><rect class="v dn" x="1032.3" y="518.4" width="9" height="61.6" rx="1.5"/><rect class="v dn" x="1048.5" y="534.1" width="9" height="45.9" rx="1.5"/><rect class="v dn" x="1064.7" y="525.0" width="9" height="55.0" rx="1.5"/><rect class="v dn" x="1080.9" y="551.5" width="9" height="28.5" rx="1.5"/><rect class="v dn" x="1097.1" y="532.9" width="9" height="47.1" rx="1.5"/><rect class="v up" x="1113.3" y="542.7" width="9" height="37.3" rx="1.5"/><rect class="v dn" x="1129.5" y="552.1" width="9" height="27.9" rx="1.5"/><rect class="v up" x="1145.7" y="510.0" width="9" height="70.0" rx="1.5"/><rect class="v dn" x="1161.9" y="564.3" width="9" height="15.7" rx="1.5"/><rect class="v dn" x="1178.1" y="559.5" width="9" height="20.5" rx="1.5"/><rect class="v up" x="1194.3" y="516.6" width="9" height="63.4" rx="1.5"/><rect class="v up" x="1210.5" y="546.9" width="9" height="33.1" rx="1.5"/><rect class="v dn" x="1226.7" y="539.8" width="9" height="40.2" rx="1.5"/><rect class="v up" x="1242.9" y="525.2" width="9" height="54.8" rx="1.5"/><rect class="v up" x="1259.1" y="545.3" width="9" height="34.7" rx="1.5"/><rect class="v dn" x="1275.3" y="566.2" width="9" height="13.8" rx="1.5"/><rect class="v up" x="1291.5" y="544.4" width="9" height="35.6" rx="1.5"/><rect fill="url(#zs)" rx="8" x="971.9" y="313.0" width="340.1" height="56.9"/><rect fill="url(#zt)" rx="8" x="971.9" y="369.9" width="340.1" height="170.8"/><polyline class="e50" points="16.0,48.0 32.2,49.6 48.4,50.9 64.6,52.0 80.8,52.8 97.0,53.6 113.2,54.2 129.4,55.4 145.6,56.0 161.8,56.9 178.0,57.6 194.2,58.9 210.4,60.1 226.6,62.2 242.8,64.2 259.0,66.3 275.2,68.5 291.4,70.2 307.6,71.7 323.8,73.6 340.1,75.1 356.3,76.4 372.5,77.3 388.7,78.3 404.9,79.7 421.1,82.0 437.3,84.1 453.5,87.0 469.7,89.8 485.9,93.3 502.1,97.2 518.3,100.9 534.5,104.4 550.7,108.6 566.9,112.8 583.1,116.5 599.3,120.3 615.5,124.8 631.7,128.8 647.9,133.2 664.1,137.3 680.3,140.9 696.5,144.5 712.7,147.2 728.9,149.8 745.1,152.3 761.3,154.7 777.5,157.5 793.7,161.2 809.9,165.0 826.1,169.1 842.3,173.6 858.5,178.4 874.7,183.4 890.9,188.4 907.1,193.3 923.3,198.5 939.5,204.5 955.7,210.2 971.9,216.5 988.2,223.2 1004.4,230.3 1020.6,237.2 1036.8,244.6 1053.0,252.3 1069.2,260.4 1085.4,268.6 1101.6,277.0 1117.8,284.5 1134.0,292.0 1150.2,298.1 1166.4,304.0 1182.6,309.8 1198.8,314.4 1215.0,318.5 1231.2,322.8 1247.4,326.2 1263.6,328.9 1279.8,331.6 1296.0,333.7"/><polyline class="e20" points="16.0,83.5 32.2,83.9 48.4,83.8 64.6,83.3 80.8,82.3 97.0,81.6 113.2,80.3 129.4,80.7 145.6,79.8 161.8,79.7 178.0,79.3 194.2,80.2 210.4,81.1 226.6,84.2 242.8,86.9 259.0,90.0 275.2,93.0 291.4,94.9 307.6,96.3 323.8,98.4 340.1,99.7 356.3,100.5 372.5,100.5 388.7,100.6 404.9,102.0 421.1,105.5 437.3,108.2 453.5,113.1 469.7,117.4 485.9,123.3 502.1,129.9 518.3,135.7 534.5,140.9 550.7,147.5 566.9,154.1 583.1,159.1 599.3,164.4 615.5,171.0 631.7,176.3 647.9,182.5 664.1,187.7 680.3,191.6 696.5,195.6 712.7,197.3 728.9,198.9 745.1,200.3 761.3,201.6 777.5,203.9 793.7,208.4 809.9,213.3 826.1,218.4 842.3,224.7 858.5,231.4 874.7,238.5 890.9,245.4 907.1,251.9 923.3,259.0 939.5,267.8 955.7,275.7 971.9,284.7 988.2,294.5 1004.4,304.8 1020.6,314.5 1036.8,325.2 1053.0,336.3 1069.2,348.0 1085.4,359.5 1101.6,371.1 1117.8,380.5 1134.0,389.5 1150.2,395.0 1166.4,400.2 1182.6,405.1 1198.8,407.2 1215.0,408.2 1231.2,410.1 1247.4,410.0 1263.6,408.7 1279.8,407.6 1296.0,405.6"/><line class="w dn" x1="16.0" x2="16.0" y1="78.5" y2="95.6"/><rect class="b dn" x="11.5" y="86.1" width="9" height="7.3" rx="1.5"/><line class="w up" x1="32.2" x2="32.2" y1="85.3" y2="97.3"/><rect class="b up" x="27.7" y="88.0" width="9" height="5.4" rx="1.5"/><line class="w up" x1="48.4" x2="48.4" y1="71.5" y2="92.0"/><rect class="b up" x="43.9" y="82.7" width="9" height="5.3" rx="1.5"/><line class="w up" x1="64.6" x2="64.6" y1="69.5" y2="93.6"/><rect class="b up" x="60.1" y="78.8" width="9" height="3.9" rx="1.5"/><line class="w up" x1="80.8" x2="80.8" y1="61.8" y2="84.2"/><rect class="b up" x="76.3" y="72.8" width="9" height="5.9" rx="1.5"/><line class="w dn" x1="97.0" x2="97.0" y1="67.3" y2="81.7"/><rect class="b dn" x="92.5" y="72.8" width="9" height="1.7" rx="1.5"/><line class="w up" x1="113.2" x2="113.2" y1="58.3" y2="77.7"/><rect class="b up" x="108.7" y="67.8" width="9" height="6.7" rx="1.5"/><line class="w dn" x1="129.4" x2="129.4" y1="58.6" y2="94.3"/><rect class="b dn" x="124.9" y="67.8" width="9" height="16.7" rx="1.5"/><line class="w up" x1="145.6" x2="145.6" y1="61.3" y2="87.1"/><rect class="b up" x="141.1" y="71.6" width="9" height="13.0" rx="1.5"/><line class="w dn" x1="161.8" x2="161.8" y1="60.5" y2="82.1"/><rect class="b dn" x="157.3" y="71.6" width="9" height="7.5" rx="1.5"/><line class="w up" x1="178.0" x2="178.0" y1="70.0" y2="87.0"/><rect class="b up" x="173.5" y="75.4" width="9" height="3.7" rx="1.5"/><line class="w dn" x1="194.2" x2="194.2" y1="64.6" y2="94.0"/><rect class="b dn" x="189.7" y="75.4" width="9" height="13.2" rx="1.5"/><line class="w dn" x1="210.4" x2="210.4" y1="77.7" y2="97.1"/><rect class="b dn" x="205.9" y="88.6" width="9" height="1.5" rx="1.5"/><line class="w dn" x1="226.6" x2="226.6" y1="84.7" y2="118.9"/><rect class="b dn" x="222.1" y="89.8" width="9" height="23.9" rx="1.5"/><line class="w up" x1="242.8" x2="242.8" y1="108.9" y2="116.6"/><rect class="b up" x="238.3" y="112.7" width="9" height="1.5" rx="1.5"/><line class="w dn" x1="259.0" x2="259.0" y1="109.1" y2="127.5"/><rect class="b dn" x="254.5" y="112.7" width="9" height="6.1" rx="1.5"/><line class="w dn" x1="275.2" x2="275.2" y1="107.2" y2="125.4"/><rect class="b dn" x="270.7" y="118.8" width="9" height="2.9" rx="1.5"/><line class="w up" x1="291.4" x2="291.4" y1="110.0" y2="133.2"/><rect class="b up" x="286.9" y="112.6" width="9" height="9.1" rx="1.5"/><line class="w up" x1="307.6" x2="307.6" y1="102.2" y2="118.7"/><rect class="b up" x="303.1" y="109.4" width="9" height="3.3" rx="1.5"/><line class="w dn" x1="323.8" x2="323.8" y1="105.0" y2="126.8"/><rect class="b dn" x="319.3" y="109.4" width="9" height="9.6" rx="1.5"/><line class="w up" x1="340.1" x2="340.1" y1="102.0" y2="125.5"/><rect class="b up" x="335.6" y="112.0" width="9" height="7.0" rx="1.5"/><line class="w up" x1="356.3" x2="356.3" y1="101.9" y2="114.7"/><rect class="b up" x="351.8" y="108.0" width="9" height="4.0" rx="1.5"/><line class="w up" x1="372.5" x2="372.5" y1="89.8" y2="110.5"/><rect class="b up" x="368.0" y="100.6" width="9" height="7.4" rx="1.5"/><line class="w dn" x1="388.7" x2="388.7" y1="93.8" y2="111.7"/><rect class="b dn" x="384.2" y="100.6" width="9" height="1.5" rx="1.5"/><line class="w dn" x1="404.9" x2="404.9" y1="98.2" y2="124.1"/><rect class="b dn" x="400.4" y="101.6" width="9" height="13.4" rx="1.5"/><line class="w dn" x1="421.1" x2="421.1" y1="103.9" y2="146.4"/><rect class="b dn" x="416.6" y="115.0" width="9" height="23.3" rx="1.5"/><line class="w up" x1="437.3" x2="437.3" y1="124.9" y2="141.5"/><rect class="b up" x="432.8" y="134.5" width="9" height="3.8" rx="1.5"/><line class="w dn" x1="453.5" x2="453.5" y1="128.2" y2="162.5"/><rect class="b dn" x="449.0" y="134.5" width="9" height="24.4" rx="1.5"/><line class="w up" x1="469.7" x2="469.7" y1="148.4" y2="163.9"/><rect class="b up" x="465.2" y="158.6" width="9" height="1.5" rx="1.5"/><line class="w dn" x1="485.9" x2="485.9" y1="152.1" y2="191.0"/><rect class="b dn" x="481.4" y="158.6" width="9" height="20.8" rx="1.5"/><line class="w dn" x1="502.1" x2="502.1" y1="169.2" y2="203.6"/><rect class="b dn" x="497.6" y="179.4" width="9" height="12.8" rx="1.5"/><line class="w up" x1="518.3" x2="518.3" y1="185.0" y2="199.0"/><rect class="b up" x="513.8" y="191.4" width="9" height="1.5" rx="1.5"/><line class="w up" x1="534.5" x2="534.5" y1="180.6" y2="198.1"/><rect class="b up" x="530.0" y="189.7" width="9" height="1.7" rx="1.5"/><line class="w dn" x1="550.7" x2="550.7" y1="184.8" y2="216.5"/><rect class="b dn" x="546.2" y="189.7" width="9" height="20.8" rx="1.5"/><line class="w dn" x1="566.9" x2="566.9" y1="206.9" y2="222.4"/><rect class="b dn" x="562.4" y="210.5" width="9" height="6.2" rx="1.5"/><line class="w up" x1="583.1" x2="583.1" y1="194.8" y2="227.9"/><rect class="b up" x="578.6" y="206.3" width="9" height="10.4" rx="1.5"/><line class="w dn" x1="599.3" x2="599.3" y1="198.2" y2="222.0"/><rect class="b dn" x="594.8" y="206.3" width="9" height="8.8" rx="1.5"/><line class="w dn" x1="615.5" x2="615.5" y1="209.7" y2="237.2"/><rect class="b dn" x="611.0" y="215.1" width="9" height="19.1" rx="1.5"/><line class="w up" x1="631.7" x2="631.7" y1="221.1" y2="243.7"/><rect class="b up" x="627.2" y="225.9" width="9" height="8.3" rx="1.5"/><line class="w dn" x1="647.9" x2="647.9" y1="215.5" y2="247.9"/><rect class="b dn" x="643.4" y="225.9" width="9" height="16.4" rx="1.5"/><line class="w up" x1="664.1" x2="664.1" y1="227.0" y2="251.8"/><rect class="b up" x="659.6" y="236.6" width="9" height="5.7" rx="1.5"/><line class="w up" x1="680.3" x2="680.3" y1="220.0" y2="245.0"/><rect class="b up" x="675.8" y="228.7" width="9" height="7.9" rx="1.5"/><line class="w dn" x1="696.5" x2="696.5" y1="219.4" y2="239.8"/><rect class="b dn" x="692.0" y="228.7" width="9" height="5.5" rx="1.5"/><line class="w up" x1="712.7" x2="712.7" y1="204.5" y2="239.0"/><rect class="b up" x="708.2" y="213.3" width="9" height="20.9" rx="1.5"/><line class="w dn" x1="728.9" x2="728.9" y1="206.5" y2="223.3"/><rect class="b dn" x="724.4" y="213.3" width="9" height="1.5" rx="1.5"/><line class="w up" x1="745.1" x2="745.1" y1="204.5" y2="218.9"/><rect class="b up" x="740.6" y="213.2" width="9" height="1.5" rx="1.5"/><line class="w dn" x1="761.3" x2="761.3" y1="202.1" y2="222.3"/><rect class="b dn" x="756.8" y="213.2" width="9" height="1.5" rx="1.5"/><line class="w dn" x1="777.5" x2="777.5" y1="206.3" y2="228.7"/><rect class="b dn" x="773.0" y="213.9" width="9" height="12.5" rx="1.5"/><line class="w dn" x1="793.7" x2="793.7" y1="219.1" y2="254.8"/><rect class="b dn" x="789.2" y="226.4" width="9" height="23.9" rx="1.5"/><line class="w dn" x1="809.9" x2="809.9" y1="241.8" y2="266.4"/><rect class="b dn" x="805.4" y="250.3" width="9" height="9.5" rx="1.5"/><line class="w dn" x1="826.1" x2="826.1" y1="249.9" y2="276.0"/><rect class="b dn" x="821.6" y="259.8" width="9" height="7.9" rx="1.5"/><line class="w dn" x1="842.3" x2="842.3" y1="258.0" y2="290.1"/><rect class="b dn" x="837.8" y="267.7" width="9" height="17.0" rx="1.5"/><line class="w dn" x1="858.5" x2="858.5" y1="276.4" y2="303.9"/><rect class="b dn" x="854.0" y="284.6" width="9" height="10.1" rx="1.5"/><line class="w dn" x1="874.7" x2="874.7" y1="284.8" y2="311.7"/><rect class="b dn" x="870.2" y="294.8" width="9" height="11.4" rx="1.5"/><line class="w dn" x1="890.9" x2="890.9" y1="296.1" y2="321.1"/><rect class="b dn" x="886.4" y="306.2" width="9" height="4.5" rx="1.5"/><line class="w dn" x1="907.1" x2="907.1" y1="302.1" y2="325.3"/><rect class="b dn" x="902.6" y="310.7" width="9" height="3.1" rx="1.5"/><line class="w dn" x1="923.3" x2="923.3" y1="302.6" y2="332.9"/><rect class="b dn" x="918.8" y="313.9" width="9" height="11.9" rx="1.5"/><line class="w dn" x1="939.5" x2="939.5" y1="318.6" y2="355.1"/><rect class="b dn" x="935.0" y="325.8" width="9" height="25.5" rx="1.5"/><line class="w dn" x1="955.7" x2="955.7" y1="341.3" y2="362.4"/><rect class="b dn" x="951.2" y="351.3" width="9" height="1.5" rx="1.5"/><line class="w dn" x1="971.9" x2="971.9" y1="344.7" y2="378.7"/><rect class="b dn" x="967.4" y="351.4" width="9" height="18.6" rx="1.5"/><line class="w dn" x1="988.2" x2="988.2" y1="361.0" y2="396.9"/><rect class="b dn" x="983.7" y="369.9" width="9" height="17.9" rx="1.5"/><line class="w dn" x1="1004.4" x2="1004.4" y1="384.1" y2="412.4"/><rect class="b dn" x="999.9" y="387.9" width="9" height="15.0" rx="1.5"/><line class="w dn" x1="1020.6" x2="1020.6" y1="395.2" y2="414.6"/><rect class="b dn" x="1016.1" y="402.9" width="9" height="3.3" rx="1.5"/><line class="w dn" x1="1036.8" x2="1036.8" y1="400.0" y2="435.5"/><rect class="b dn" x="1032.3" y="406.2" width="9" height="21.3" rx="1.5"/><line class="w dn" x1="1053.0" x2="1053.0" y1="418.0" y2="449.7"/><rect class="b dn" x="1048.5" y="427.5" width="9" height="14.0" rx="1.5"/><line class="w dn" x1="1069.2" x2="1069.2" y1="432.5" y2="461.2"/><rect class="b dn" x="1064.7" y="441.5" width="9" height="17.2" rx="1.5"/><line class="w dn" x1="1085.4" x2="1085.4" y1="455.0" y2="475.1"/><rect class="b dn" x="1080.9" y="458.7" width="9" height="10.0" rx="1.5"/><line class="w dn" x1="1101.6" x2="1101.6" y1="460.4" y2="486.2"/><rect class="b dn" x="1097.1" y="468.7" width="9" height="13.2" rx="1.5"/><line class="w up" x1="1117.8" x2="1117.8" y1="460.7" y2="490.1"/><rect class="b up" x="1113.3" y="469.3" width="9" height="12.6" rx="1.5"/><line class="w dn" x1="1134.0" x2="1134.0" y1="466.7" y2="481.9"/><rect class="b dn" x="1129.5" y="469.3" width="9" height="5.9" rx="1.5"/><line class="w up" x1="1150.2" x2="1150.2" y1="442.8" y2="477.9"/><rect class="b up" x="1145.7" y="447.1" width="9" height="28.2" rx="1.5"/><line class="w dn" x1="1166.4" x2="1166.4" y1="443.6" y2="454.4"/><rect class="b dn" x="1161.9" y="447.1" width="9" height="2.2" rx="1.5"/><line class="w dn" x1="1182.6" x2="1182.6" y1="445.4" y2="455.7"/><rect class="b dn" x="1178.1" y="449.3" width="9" height="2.4" rx="1.5"/><line class="w up" x1="1198.8" x2="1198.8" y1="425.3" y2="458.2"/><rect class="b up" x="1194.3" y="427.8" width="9" height="23.8" rx="1.5"/><line class="w up" x1="1215.0" x2="1215.0" y1="412.0" y2="435.8"/><rect class="b up" x="1210.5" y="417.8" width="9" height="10.1" rx="1.5"/><line class="w dn" x1="1231.2" x2="1231.2" y1="410.0" y2="432.2"/><rect class="b dn" x="1226.7" y="417.8" width="9" height="10.0" rx="1.5"/><line class="w up" x1="1247.4" x2="1247.4" y1="398.6" y2="430.0"/><rect class="b up" x="1242.9" y="409.3" width="9" height="18.5" rx="1.5"/><line class="w up" x1="1263.6" x2="1263.6" y1="389.5" y2="414.1"/><rect class="b up" x="1259.1" y="395.5" width="9" height="13.8" rx="1.5"/><line class="w dn" x1="1279.8" x2="1279.8" y1="389.5" y2="400.5"/><rect class="b dn" x="1275.3" y="395.5" width="9" height="1.7" rx="1.5"/><line class="w up" x1="1296.0" x2="1296.0" y1="376.8" y2="402.9"/><rect class="b up" x="1291.5" y="386.8" width="9" height="10.4" rx="1.5"/><line class="lv sl" x1="971.9" x2="1312" y1="313.0" y2="313.0"/><rect class="tag sl" x="1318" y="302.0" width="78" height="22" rx="11"/><text class="tag-t sl" x="1357" y="317.0" text-anchor="middle">3,477.51</text><text class="lv-t sl" x="979.9" y="307.0">SL</text><line class="lv en" x1="971.9" x2="1312" y1="369.9" y2="369.9"/><rect class="tag en" x="1318" y="358.9" width="78" height="22" rx="11"/><text class="tag-t en" x="1357" y="373.9" text-anchor="middle">3,461.84</text><text class="lv-t en" x="979.9" y="363.9">Entry</text><line class="lv tp" x1="971.9" x2="1312" y1="455.3" y2="455.3"/><rect class="tag tp" x="1318" y="444.3" width="78" height="22" rx="11"/><text class="tag-t tp" x="1357" y="459.3" text-anchor="middle">3,438.33</text><text class="lv-t tp" x="979.9" y="449.3">TP1</text><line class="lv tp" x1="971.9" x2="1312" y1="540.7" y2="540.7"/><rect class="tag tp" x="1318" y="529.7" width="78" height="22" rx="11"/><text class="tag-t tp" x="1357" y="544.7" text-anchor="middle">3,414.82</text><text class="lv-t tp" x="979.9" y="534.7">TP2</text><line class="now" x1="0" x2="1312" y1="386.8" y2="386.8"/><circle class="pulse" cx="1296.0" cy="386.8" r="5"/><circle class="dot" cx="1296.0" cy="386.8" r="4.5"/><rect class="tag now" x="1318" y="388.8" width="78" height="22" rx="11"/><text class="tag-t now" x="1357" y="403.8" text-anchor="middle">3,457.20</text><g class="mk"><rect x="945.9" y="308.7" width="52" height="24" rx="12"/><text x="971.9" y="324.7" text-anchor="middle">SELL</text><path d="M965.9 334.7 l6 8 l6 -8 z"/></g></svg></div>
+  </section>
+
+  <section class="signal" aria-label="សញ្ញា AI">
+    <div class="call"><b>SELL</b><span>5m · បើកម៉ោង 22:15 · 58 នាទីមុន</span></div>
+    <div class="track" role="img" aria-label="តម្លៃឥឡូវនៅ +0.3R រវាង Entry និង TP1; TP1 ដល់ហើយ">
+      <div class="rail"><i class="fill"></i>
+        <u style="left:0;--c:var(--down)"></u><u class="done" style="left:25%;--c:var(--blue-2)"></u><u class="done" style="left:62.5%;--c:var(--up)"></u><u style="left:100%;--c:var(--up)"></u>
+        <i class="here"><span>ឥឡូវ +0.3R</span></i>
+      </div>
+      <div class="marks">
+        <div style="left:0;--c:var(--down)"><span>SL</span><b>3,477.51</b></div>
+        <div style="left:25%;--c:var(--blue-2)"><span>ENTRY</span><b>3,461.84</b></div>
+        <div style="left:62.5%;--c:var(--up)"><span>TP1 ✓</span><b>3,438.33</b></div>
+        <div style="left:100%;--c:var(--up)"><span>TP2</span><b>3,414.82</b></div>
+      </div>
+    </div>
+    <div class="ring"><svg viewBox="0 0 78 78" aria-hidden="true"><circle class="t" cx="39" cy="39" r="32"/><circle class="p" cx="39" cy="39" r="32" stroke-dasharray="164.9 201.1"/></svg><div><b>82%</b><span>ទំនុកចិត្ត</span></div></div>
+  </section>
+
+  <div class="trio">
+    <section class="card">
+      <h3>ហេតុអ្វី SELL <span class="tag up">5 / 5 យល់ស្រប</span></h3>
+      <div class="score" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <ul class="why">
+        <li><i>✓</i><span>EMA20 នៅក្រោម EMA50</span><b>3,455.94 / 3,479.38</b></li>
+        <li><i>✓</i><span>RSI ក្នុង zone លក់ (28 ដល់ 48)</span><b>34.6</b></li>
+        <li><i>✓</i><span>MACD អវិជ្ជមាន កំពុងធ្លាក់</span><b>−2.84</b></li>
+        <li><i>✓</i><span>ក្រោមបន្ទាត់កណ្តាល Bollinger</span><b>3,470.11</b></li>
+        <li><i>✓</i><span>Trend 15m ចុះ</span><b>ស្រប</b></li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h3>ការវិភាគរបស់ AI <span class="tag blue">គំរូ</span></h3>
+      <blockquote class="quote">មាសកំពុងធ្លាក់ជាប់គ្នា ហើយនៅក្រោម EMA ទាំងពីរ។ ការងើបឡើងចុងក្រោយឈប់ត្រឹម 3,458 ដែលនៅក្រោមចំណុចចូល។ ដរាបណាតម្លៃមិនបិទលើ 3,462 គោលដៅបន្ទាប់នៅ 3,438 រួច 3,415។</blockquote>
+      <p class="risk"><b>ហានិភ័យ៖</b> ទៀន 5m បិទលើ 3,470 (បន្ទាត់កណ្តាល Bollinger) បញ្ជាក់ថាកម្លាំងលក់ខ្សោយ។</p>
+      <div class="row-end"><span class="tag up">យល់ស្របនឹង engine</span><span class="muted">Claude · 23:12</span></div>
+    </section>
+
+    <section class="card">
+      <h3>Order flow <span class="tag">ទិន្នន័យពី Binance</span></h3>
+      <div class="stats">
+        <div><span>Delta ទៀននេះ</span><b class="pos">+69</b></div>
+        <div><span>CVD 10 ទៀន</span><b class="neg">−1,284</b></div>
+        <div><span>POC ថ្ងៃនេះ</span><b class="gold">3,516.73</b></div>
+        <div><span>Value area</span><b>3,498 – 3,531</b></div>
+      </div>
+      <div class="profile" role="img" aria-label="Volume profile៖ volume ច្រើនជាងគេនៅ 3,516.73; value area ពី 3,498 ដល់ 3,531; តម្លៃឥឡូវ 3,457 នៅក្រោម value area">
+        <span>3,545</span><i style="width:24%"></i>
+        <span>3,531</span><i class="va" style="width:52%"></i>
+        <span>3,517</span><i class="va poc" style="width:96%"></i>
+        <span>3,505</span><i class="va" style="width:68%"></i>
+        <span>3,498</span><i class="va" style="width:44%"></i>
+        <span>3,480</span><i style="width:30%"></i>
+        <span class="here">3,457</span><i class="here" style="width:36%"></i>
+        <span>3,440</span><i style="width:19%"></i>
+      </div>
+      <div class="row-end"><span class="tag up">តម្លៃនៅក្រោម value area</span><span class="muted">គាំទ្រ SELL</span></div>
+    </section>
+  </div>
+
+  <p class="foot">នេះជា mockup សម្រាប់ពិនិត្យការរចនា។ សញ្ញា និងកម្រិតតម្លៃយកពីសញ្ញា 5m ថ្ងៃ 25 វិច្ឆិកា; ទៀន ការវិភាគ AI និង order flow ជាទិន្នន័យគំរូ។ មិនមែនជាការណែនាំហិរញ្ញវត្ថុទេ។</p>
+</div>
+
+<script>
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'))));
+// On a phone the chart scrolls sideways: start at the newest candle.
+const plot = document.getElementById('plot');
+plot.scrollLeft = plot.scrollWidth;
+</script>
+</body></html>

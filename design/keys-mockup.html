@@ -1,0 +1,377 @@
+<title>GoldSignal API Keys</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: the AI Bot page as built, with one new row under the account bar — the strategy picker, one card per
+   strategy, the active one lit. Choosing DCA Trend swaps the page's lit card for the basket (the ladder of orders
+   on a price line) and the settings card for DCA's own settings, with the risk sum always in view. */
+:root {
+  color-scheme: dark;
+  --bg: #060608; --card: #0F0F14; --card-2: #15151C; --well: #0A0A0E;
+  --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .16);
+  --text: #F4F5F8; --text-2: #B3B6C2; --muted: #8B8FA0;
+  --blue: #3B6CF6; --blue-2: #86A4FF; --violet: #A66BFF; --warn: #F2C230;
+  --up: #2EBD85; --down: #F6465D;
+  --glow: rgba(59, 108, 246, .34);
+  --tint-up: rgba(46, 189, 133, .14); --tint-down: rgba(246, 70, 93, .14); --tint-blue: rgba(59, 108, 246, .18); --tint-warn: rgba(242, 194, 48, .14);
+  --display: 'Space Grotesk', 'Kantumruy Pro', system-ui, sans-serif;
+  --ui: Inter, 'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 14px/1.55 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--blue-2); outline-offset: 2px; }
+.page { max-width: 1480px; margin: 0 auto; padding-block: 18px 40px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); background: radial-gradient(60% 420px at 50% 0, var(--glow), transparent 72%) no-repeat; display: flex; flex-direction: column; gap: 20px; }
+
+.top { display: flex; align-items: center; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 19px var(--display); letter-spacing: -.02em; }
+.mark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--blue), var(--violet)); box-shadow: 0 8px 24px var(--glow); }
+.mark svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.menu { margin: 0 auto; display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.menu a { padding: 8px 16px; border-radius: 999px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.menu a[aria-current] { background: var(--blue); color: #fff; font-weight: 600; box-shadow: 0 6px 22px var(--glow); }
+.demo { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.seg { display: flex; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.seg button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; background: var(--line); color: var(--text-2); }
+.tag i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tag.up { background: var(--tint-up); color: var(--up); } .tag.down { background: var(--tint-down); color: var(--down); } .tag.blue { background: var(--tint-blue); color: var(--blue-2); } .tag.warn { background: var(--tint-warn); color: var(--warn); }
+.muted { color: var(--muted); } .pos { color: var(--up); } .neg { color: var(--down); } .right { margin-left: auto; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 10px 26px var(--glow); white-space: nowrap; }
+.btn.ghost { background: none; border: 1px solid var(--line-2); box-shadow: none; color: var(--text); }
+.btn.danger { background: none; border: 1px solid rgba(246, 70, 93, .45); box-shadow: none; color: var(--down); }
+.btn.small { min-height: 40px; padding: 0 16px; border-radius: 12px; font-size: 13px; }
+.card { display: flex; flex-direction: column; gap: 18px; padding: 26px; border-radius: 26px; background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); min-width: 0; }
+.eyebrow { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.lit { border-color: var(--line-2); background: radial-gradient(110% 120% at 0 0, var(--halo, var(--glow)), transparent 58%), radial-gradient(70% 90% at 100% 0, rgba(166, 107, 255, .12), transparent 62%), linear-gradient(180deg, var(--card-2), var(--card)); overflow: hidden; }
+.head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .head h3 { font: 600 24px/1.2 var(--display); letter-spacing: -.02em; } .head p { color: var(--muted); font-size: 13px; }
+
+/* the account bar (as built) */
+.bar { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; padding: 18px 24px; border-radius: 24px; background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); }
+.acct { display: flex; align-items: center; gap: 16px; }
+.coin { width: 52px; height: 52px; border-radius: 17px; display: grid; place-items: center; background: var(--tint-blue); flex: none; }
+.coin svg { width: 24px; height: 24px; fill: none; stroke: var(--blue-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.acct small { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 12.5px; color: var(--text-2); }
+.acct b { display: block; font: 700 40px/1.1 var(--display); letter-spacing: -.04em; }
+.stats { display: flex; }
+.stats div { padding: 2px 20px; border-left: 1px solid var(--line); } .stats span { display: block; font-size: 12px; color: var(--muted); } .stats b { font: 600 20px/1.3 var(--display); letter-spacing: -.02em; }
+.ctl { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.state { text-align: right; } .state b { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-weight: 600; } .state span { font-size: 12.5px; color: var(--muted); }
+.state b i { width: 8px; height: 8px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 5px var(--tint-up); }
+
+/* the strategy picker */
+.picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.strat { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, var(--card-2), var(--card)); text-align: left; min-width: 0; }
+.strat:hover { border-color: var(--line-2); }
+.strat[aria-pressed="true"] { border-color: var(--blue); background: radial-gradient(120% 120% at 0 0, rgba(59, 108, 246, .26), transparent 60%), linear-gradient(180deg, var(--card-2), var(--card)); box-shadow: 0 0 0 1px var(--blue), 0 18px 40px rgba(59, 108, 246, .18); }
+.strat .ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--c-tint); flex: none; }
+.strat .ico svg { width: 22px; height: 22px; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.strat .top2 { display: flex; align-items: center; gap: 12px; }
+.strat h3 { font: 600 20px/1.2 var(--display); letter-spacing: -.02em; } .strat .mk { font-size: 12.5px; color: var(--c); font-weight: 600; }
+.strat p { font-size: 13px; color: var(--text-2); }
+.strat .facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.strat .facts span { padding: 5px 11px; border-radius: 999px; background: var(--well); border: 1px solid var(--line); font-size: 12px; color: var(--text-2); }
+.strat .radio { position: absolute; top: 20px; right: 20px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-2); }
+.strat[aria-pressed="true"] .radio { border-color: var(--blue); background: radial-gradient(circle, var(--blue) 0 5px, transparent 6px); }
+.strat.soon { opacity: .6; cursor: default; }
+.pick-note { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.pick-note svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+.span7 { grid-column: span 7; } .span5 { grid-column: span 5; } .span12 { grid-column: span 12; }
+
+/* DCA: the basket */
+.basket { --tone: var(--up); --halo: rgba(46, 189, 133, .2); }
+.call { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.call h2 { font: 700 clamp(56px, 6vw, 80px)/.92 var(--display); letter-spacing: -.05em; color: var(--tone); }
+.call p { color: var(--text-2); margin-top: 8px; }
+.pl { margin-left: auto; text-align: right; } .pl b { display: block; font: 700 44px/1 var(--display); letter-spacing: -.03em; } .pl .tag { margin-top: 8px; }
+.ladder { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 14px; }
+.ladder .rail { position: relative; grid-row: 1 / span 20; }
+.ladder .rail::before { content: ""; position: absolute; left: 50%; top: 14px; bottom: 14px; width: 2px; margin-left: -1px; background: linear-gradient(var(--up), var(--blue-2) 18%, rgba(255, 255, 255, .15) 40%, var(--down)); }
+.rung { position: relative; display: grid; grid-template-columns: 150px 82px 76px minmax(0, 1fr); align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; }
+.rung::before { content: ""; position: absolute; left: -38px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--dot, #2A2A34); border: 3px solid #14141B; box-shadow: 0 0 0 1px var(--line-2); }
+.rung b { font: 600 16px var(--display); } .rung span { font-size: 12.5px; color: var(--muted); } .rung em { font-style: normal; font-size: 12.5px; font-weight: 600; justify-self: end; text-align: right; }
+.rung.tp { --dot: var(--up); background: var(--tint-up); } .rung.tp b, .rung.tp em { color: var(--up); }
+.rung.now { --dot: #fff; background: rgba(255, 255, 255, .08); } .rung.now b { color: #fff; }
+.rung.avg { --dot: var(--blue-2); background: var(--tint-blue); } .rung.avg b, .rung.avg em { color: var(--blue-2); }
+.rung.filled { --dot: var(--blue); } .rung.filled em { color: var(--text); }
+.rung.wait { --dot: #2A2A34; } .rung.wait b { color: var(--text-2); }
+.rung.sl { --dot: var(--down); background: var(--tint-down); } .rung.sl b, .rung.sl em { color: var(--down); }
+.foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
+
+/* DCA: the entry signal */
+.gauge { position: relative; width: 100%; max-width: 360px; margin: 0 auto; }
+.gauge svg { width: 100%; height: auto; display: block; }
+.gauge .read { margin-top: 6px; text-align: center; }
+.gauge .read b { display: block; font: 700 30px/1.1 var(--display); color: var(--up); letter-spacing: -.02em; } .gauge .read span { font-size: 12px; color: var(--muted); }
+.votes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.votes > div { padding: 14px 16px; border-radius: 16px; background: var(--well); border: 1px solid var(--line); }
+.votes b { display: block; font-weight: 600; margin-bottom: 8px; }
+.bar3 { display: flex; height: 8px; gap: 3px; } .bar3 i { border-radius: 999px; } .bar3 .s { background: var(--down); } .bar3 .n { background: #3A3A46; } .bar3 .b { background: var(--up); }
+.votes small { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+.cond { display: flex; flex-direction: column; gap: 4px; }
+.kv { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 13.5px; } .kv span { color: var(--muted); } .kv b { margin-left: auto; text-align: right; font-weight: 600; }
+
+/* DCA: settings */
+.sets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.group { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px; background: var(--well); border: 1px solid var(--line); min-width: 0; }
+.group h4 { margin: 0; display: flex; align-items: center; gap: 10px; font: 600 15px var(--display); }
+.group h4 i { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--tint-blue); color: var(--blue-2); font: normal 700 12px var(--display); }
+.field { display: flex; flex-direction: column; gap: 5px; } .field label { font-size: 12.5px; color: var(--text-2); font-weight: 600; } .field small { font-size: 11.5px; color: var(--muted); }
+.field input { width: 100%; height: 42px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--line-2); background: #121218; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: none; color: var(--text-2); font-size: 12.5px; font-weight: 600; }
+.chips button[aria-pressed="true"] { background: var(--tint-blue); border-color: var(--blue); color: var(--text); }
+.lock { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--warn); font-weight: 600; }
+.risk { display: flex; align-items: center; gap: 16px 28px; flex-wrap: wrap; padding: 18px 20px; border-radius: 18px; border: 1px solid rgba(242, 194, 48, .35); background: var(--tint-warn); }
+.risk .ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: rgba(242, 194, 48, .2); flex: none; }
+.risk .ic svg { width: 20px; height: 20px; fill: none; stroke: var(--warn); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.risk div span { display: block; font-size: 12px; color: var(--text-2); } .risk div b { font: 600 19px var(--display); }
+.risk p { flex-basis: 100%; font-size: 12.5px; color: var(--text-2); }
+.note { font-size: 11.5px; color: var(--muted); }
+[data-strat="ob"] .dca-only, [data-strat="dca"] .ob-only { display: none !important; }
+
+@media (max-width: 1100px) { .span7, .span5 { grid-column: span 12; } .picker { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sets { grid-template-columns: minmax(0, 1fr); } .stats div:first-child { border-left: 0; padding-left: 0; } .ctl { margin-left: 0; } }
+@media (max-width: 720px) {
+  .page { padding-block: 12px 30px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); gap: 12px; }
+  .top { flex-wrap: wrap; gap: 10px; } .brand { margin-right: auto; } .menu { order: 3; width: 100%; margin: 0; }
+  .demo .seg { width: 100%; } .demo .seg button { flex: 1; padding: 0 6px; }
+  .bar { padding: 16px 18px; } .acct b { font-size: 34px; } .stats { width: 100%; } .stats div { flex: 1; padding: 2px 0 2px 12px; } .stats b { font-size: 15px; }
+  .ctl { width: 100%; } .state { text-align: left; margin-right: auto; } .state b { justify-content: flex-start; }
+  .picker { grid-template-columns: minmax(0, 1fr); gap: 12px; } .grid { gap: 12px; } .card { padding: 20px; border-radius: 22px; }
+  .call h2 { font-size: 52px; } .pl b { font-size: 32px; }
+  .rung { grid-template-columns: 1fr auto; gap: 2px 10px; } .rung span:nth-of-type(1) { grid-column: 1; } .rung em { grid-column: 2; grid-row: 1 / span 2; }
+  .votes, .two { grid-template-columns: minmax(0, 1fr); }
+}
+/* Trend 1m: the swing-break strategy. Violet is its colour in the picker; the lit card shows the level the
+   bot waits for (or the open trade's targets), the checks card walks the conditions in order. */
+.t1m { --tone: var(--up); --halo: rgba(166, 107, 255, .24); }
+.rung.trig { --dot: var(--violet); background: rgba(166, 107, 255, .16); } .rung.trig b, .rung.trig em { color: #C9A6FF; }
+.rung.hit { --dot: var(--up); } .rung.hit b { color: var(--up); } .rung.hit em { color: var(--up); }
+.rung.entry { --dot: var(--blue-2); background: var(--tint-blue); } .rung.entry b, .rung.entry em { color: var(--blue-2); }
+.ladder.t .rail::before { background: linear-gradient(var(--up), var(--violet) 30%, rgba(255, 255, 255, .15) 60%, var(--down)); }
+.big { font: 600 clamp(28px, 3vw, 36px)/1.15 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.big em { font-style: normal; color: #C9A6FF; }
+.preview { display: flex; flex-wrap: wrap; gap: 8px; }
+.preview span { padding: 8px 12px; border-radius: 12px; background: var(--well); border: 1px solid var(--line); font-size: 12.5px; color: var(--text-2); }
+.preview span b { font: 600 14px var(--display); margin-left: 4px; } .preview .g b { color: var(--up); } .preview .r b { color: var(--down); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pills span { padding: 5px 11px; border-radius: 999px; background: var(--tint-up); color: var(--up); font-size: 12px; font-weight: 600; }
+.pills span.n { background: var(--line); color: var(--text-2); } .pills span.l { background: var(--tint-down); color: var(--down); }
+.lastbox { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-radius: 18px; background: var(--well); border: 1px solid var(--line); margin-top: auto; }
+.dir { padding: 3px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700; background: var(--tint-up); color: var(--up); }
+
+.steps { display: flex; flex-direction: column; }
+.step { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 0; }
+.step + .step::before { content: ""; position: absolute; left: 16px; top: -12px; height: 24px; width: 2px; background: var(--line-2); }
+.step .ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--tint-up); color: var(--up); font-weight: 700; font-size: 14px; position: relative; z-index: 1; }
+.step.wait .ic { background: rgba(166, 107, 255, .18); color: #C9A6FF; box-shadow: 0 0 0 6px rgba(166, 107, 255, .08); }
+.step b { display: block; font-weight: 600; } .step span { font-size: 12.5px; color: var(--muted); }
+.step em { font-style: normal; font-weight: 600; font-size: 13px; text-align: right; }
+.step.ok em { color: var(--up); } .step.wait em { color: #C9A6FF; }
+.verdict { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 18px; background: rgba(166, 107, 255, .12); border: 1px solid rgba(166, 107, 255, .35); margin-top: auto; }
+.verdict b { font: 600 16px var(--display); } .verdict span { display: block; font-size: 12.5px; color: var(--text-2); }
+.verdict .ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: rgba(166, 107, 255, .22); flex: none; }
+.verdict .ic svg { width: 20px; height: 20px; fill: none; stroke: #C9A6FF; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile { padding: 12px 14px; border-radius: 14px; background: #121218; border: 1px solid var(--line); }
+.tile span { display: block; font-size: 12px; color: var(--muted); } .tile b { font: 600 20px var(--display); }
+.tile.g b { color: var(--up); } .tile.r b { color: var(--down); }
+.sw { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #121218; border: 1px solid var(--line); }
+.sw b { display: block; font-weight: 600; font-size: 13.5px; } .sw span { font-size: 12px; color: var(--muted); }
+.switch { margin-left: auto; flex: none; width: 46px; height: 28px; border-radius: 999px; border: 0; background: #2A2A34; position: relative; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-pressed="true"] { background: var(--blue); } .switch[aria-pressed="true"]::after { transform: translateX(18px); }
+.risk.bad { border-color: rgba(246, 70, 93, .45); background: var(--tint-down); }
+.risk.bad .ic { background: rgba(246, 70, 93, .2); } .risk.bad .ic svg { stroke: var(--down); }
+.risk div b { white-space: nowrap; }
+.mathrow { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
+.mathrow span { padding: 6px 11px; border-radius: 10px; background: rgba(0, 0, 0, .25); font-size: 12.5px; color: var(--text-2); }
+.mathrow span b { font: 600 13.5px var(--display); margin-left: 4px; }
+[data-view="wait"] .open-only, [data-view="open"] .wait-only { display: none !important; }
+@media (max-width: 720px) {
+  .step { grid-template-columns: 34px minmax(0, 1fr); } .step em { grid-column: 2; text-align: left; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+<style>
+/* Two keys, two columns: Chart & Signal (blue) on the left with its own key, auto trade and Telegram;
+   AI Bot (violet) on the right with its key, which also brings the prices for the whole site. */
+.cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.colhead { display: flex; align-items: center; gap: 12px; padding: 4px 4px 0; }
+.colhead .ico { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: var(--c-tint); flex: none; }
+.colhead .ico svg { width: 20px; height: 20px; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.colhead h2 { font: 600 22px/1.2 var(--display); letter-spacing: -.02em; } .colhead p { font-size: 12.5px; color: var(--muted); }
+.keytag { margin-left: auto; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--c-tint); color: var(--c); white-space: nowrap; }
+.keycard { gap: 16px; }
+.keycard .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .keycard .top h3 { font: 600 17px var(--display); }
+.acct2 { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--well); border: 1px solid var(--line); flex-wrap: wrap; }
+.acct2 .coin { width: 42px; height: 42px; border-radius: 13px; } .acct2 b { font: 700 24px var(--display); letter-spacing: -.02em; } .acct2 small { display: block; font-size: 12px; color: var(--muted); }
+.uses { display: flex; flex-wrap: wrap; gap: 6px; }
+.uses span { padding: 5px 11px; border-radius: 999px; background: var(--well); border: 1px solid var(--line); font-size: 12px; color: var(--text-2); }
+.form2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .form2 .wide { grid-column: span 2; }
+.field input::placeholder { color: #5D606E; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.safe { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--up); font-weight: 600; }
+.safe svg { width: 15px; height: 15px; fill: none; stroke: var(--up); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tfs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tf { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 14px; border: 1px solid var(--line-2); background: #121218; text-align: left; color: var(--text); }
+.tf b { font: 700 18px var(--display); } .tf span { font-size: 11.5px; color: var(--muted); } .tf em { font-style: normal; font-size: 12px; font-weight: 700; }
+.tf[aria-pressed="true"] { border-color: var(--blue); background: var(--tint-blue); box-shadow: 0 0 0 1px var(--blue); }
+.tf[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 10px; right: 12px; font-size: 12px; font-weight: 700; color: var(--blue-2); }
+.seg2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.opt { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-2); background: #121218; text-align: left; color: var(--text); }
+.opt b { font-size: 13.5px; } .opt span { font-size: 12px; color: var(--muted); }
+.opt[aria-pressed="true"] { border-color: var(--blue); background: var(--tint-blue); }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.subhead { font: 600 13px var(--ui); color: var(--text-2); text-transform: none; display: flex; align-items: center; gap: 8px; }
+.subhead::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.risknote { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--tint-warn); border: 1px solid rgba(242, 194, 48, .35); font-size: 12.5px; color: var(--text-2); }
+.risknote b { color: var(--text); }
+.tgsend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.msg { padding: 14px 16px; border-radius: 16px; background: #17212B; border: 1px solid rgba(84, 169, 235, .25); font-size: 12.5px; line-height: 1.5; color: #DCE6EF; }
+.msg b { color: #fff; } .msg .tgname { display: block; font-size: 12px; font-weight: 700; color: #54A9EB; margin-bottom: 4px; }
+.violet { --c: #C9A6FF; --c-tint: rgba(166, 107, 255, .18); }
+.bluec { --c: var(--blue-2); --c-tint: var(--tint-blue); }
+.card.violet-lit { border-color: rgba(166, 107, 255, .35); background: radial-gradient(110% 120% at 0 0, rgba(166, 107, 255, .2), transparent 58%), linear-gradient(180deg, var(--card-2), var(--card)); }
+.card.blue-lit { border-color: rgba(59, 108, 246, .4); background: radial-gradient(110% 120% at 0 0, rgba(59, 108, 246, .22), transparent 58%), linear-gradient(180deg, var(--card-2), var(--card)); }
+.sigcard { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px 16px; align-items: center; padding: 16px 18px; border-radius: 18px; background: var(--well); border: 1px solid var(--line); }
+.sigcard .dir { padding: 4px 11px; border-radius: 9px; font-weight: 700; font-size: 12px; background: var(--tint-down); color: var(--down); }
+.sigcard p { font-size: 12.5px; color: var(--muted); }
+.note2 { font-size: 12px; color: var(--muted); }
+@media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .tfs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .seg2, .tgsend, .form2 { grid-template-columns: minmax(0, 1fr); } .form2 .wide { grid-column: auto; }
+  .three { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sigcard { grid-template-columns: auto minmax(0, 1fr); } .sigcard .btn, .sigcard .tag { grid-column: span 2; justify-self: start; }
+}
+</style>
+
+<div class="page">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M4 16l5-5 4 3 7-8M15 6h5v5"/></svg></span>GoldSignal</div>
+    <nav class="menu" aria-label="ម៉ឺនុយ">
+      <a href="#">ទំព័រដើម</a><a href="#">ក្រាហ្វ និងសញ្ញា</a><a href="#">សញ្ញា និងប្រវត្តិ</a><a href="#">AI Bot</a><a href="#" aria-current="page">ការកំណត់</a>
+    </nav>
+  </header>
+
+  <div class="head" style="padding:0 4px"><div><h3 style="font-size:30px">ការកំណត់</h3><p>API Key ពីរដាច់ពីគ្នា៖ មួយសម្រាប់ Chart &amp; Signal និងមួយសម្រាប់ AI Bot។ គណនីនីមួយៗ trade ដាច់ពីគ្នា។</p></div></div>
+
+  <div class="cols">
+    <!-- LEFT: Chart & Signal -->
+    <div class="col bluec">
+      <div class="colhead"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span><div><h2>Chart &amp; Signal</h2><p>សញ្ញា 5m · 15m · 1H · 4H ពី chart, auto trade និង Telegram</p></div><span class="keytag">Key 1</span></div>
+
+      <!-- key 1 -->
+      <section class="card keycard" aria-label="API Key Chart & Signal">
+        <div class="top"><h3>API Key · Chart &amp; Signal</h3><span class="tag"><i></i>មិនទាន់ភ្ជាប់</span></div>
+        <p class="muted" style="font-size:12.5px">ប្រើគណនី Exness <b style="color:var(--text)">demo មួយទៀត</b> ដាច់ពី AI Bot ដើម្បីអោយលទ្ធផលសញ្ញា និង bot មិនលាយគ្នា។ Key ត្រូវមាន Trading: Full access។</p>
+        <div class="form2">
+          <div class="field"><label>API key</label><input placeholder="exnsk-…"></div>
+          <div class="field"><label>លេខគណនី demo</label><input placeholder="ឧ. 31000xxxxxx"></div>
+          <div class="field wide"><label>Private key</label><input type="password" placeholder="បិទភ្ជាប់ private key"><small>រក្សាទុកតែលើកុំព្យូទ័រនេះ មិនបង្ហាញក្នុង browser ម្តងទៀតទេ។</small></div>
+        </div>
+        <div class="row"><button type="button" class="btn small">ភ្ជាប់ និងតេស្ត</button><span class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Demo តែប៉ុណ្ណោះ៖ គណនីពិតនឹងត្រូវបដិសេធ</span></div>
+      </section>
+
+      <!-- auto trade -->
+      <section class="card keycard blue-lit" aria-label="Auto trade សញ្ញា">
+        <div class="top"><h3>Auto trade តាមសញ្ញា</h3><span class="tag up"><i></i>Paper</span><button type="button" class="switch right" aria-pressed="true" aria-label="Auto trade"></button></div>
+        <div class="seg" role="group" aria-label="របៀប" style="align-self:flex-start"><button type="button" aria-pressed="true">Paper</button><button type="button">Demo (Key 1)</button></div>
+
+        <div class="subhead">1 · Timeframe ដែលចូល trade</div>
+        <div class="tfs">
+          <button type="button" class="tf" aria-pressed="true"><b>5m</b><span>22 សញ្ញា · 5 ថ្ងៃ</span><em class="pos">+19.5R · ឈ្នះ 73%</em><span>SL ប្រហែល $11</span></button>
+          <button type="button" class="tf" aria-pressed="true"><b>15m</b><span>35 សញ្ញា · 15 ថ្ងៃ</span><em class="pos">+14.3R · ឈ្នះ 49%</em><span>SL ប្រហែល $15</span></button>
+          <button type="button" class="tf"><b>1H</b><span>44 សញ្ញា · 59 ថ្ងៃ</span><em class="neg">−1R · ឈ្នះ 36%</em><span>SL ប្រហែល $24</span></button>
+          <button type="button" class="tf"><b>4H</b><span>50 សញ្ញា · 225 ថ្ងៃ</span><em class="pos">+2.8R · ឈ្នះ 38%</em><span>SL ប្រហែល $52</span></button>
+        </div>
+        <p class="note2">លទ្ធផលពីប្រវត្តិសញ្ញាលើ chart (មិនទាន់គិត spread)។ សញ្ញានីមួយៗ៖ ពាក់កណ្តាលបិទនៅ TP1, ពាក់កណ្តាលទៀតនៅ TP2 ឬ BE។</p>
+
+        <div class="subhead">2 · Lot</div>
+        <div class="three">
+          <div class="field"><label>Lot ក្នុងមួយ position</label><input value="0.01"></div>
+          <div class="field"><label>ចំនួន position</label><div class="chips"><button type="button">1</button><button type="button" aria-pressed="true">2 (TP1 + TP2)</button></div></div>
+          <div class="field"><label>Trade ម្តង ក្នុងមួយ timeframe</label><input value="1"></div>
+        </div>
+
+        <div class="subhead">3 · SL និង TP</div>
+        <div class="seg2">
+          <button type="button" class="opt" aria-pressed="true"><b>តាមសញ្ញា (bot ចេញអោយ)</b><span>SL 1.5 ATR · TP1 1.5R · TP2 3R ដូចបង្ហាញលើ chart</span></button>
+          <button type="button" class="opt"><b>កំណត់ខ្លួនឯង (លេខ)</b><span>SL, TP1, TP2 ជាលេខ $ ពីចំណុចចូល</span></button>
+        </div>
+        <div class="three" style="opacity:.45">
+          <div class="field"><label>SL (លេខ)</label><input value="5" disabled></div>
+          <div class="field"><label>TP1 (លេខ)</label><input value="5" disabled></div>
+          <div class="field"><label>TP2 (លេខ)</label><input value="10" disabled></div>
+        </div>
+        <div class="sw"><div><b>Auto BE ក្រោយ TP1</b><span>ពេល TP1 ដល់ SL នៃ position ទី 2 រំកិលទៅ entry + 0.5 ដោយស្វ័យប្រវត្តិ</span></div><button type="button" class="switch" aria-pressed="true" aria-label="Auto BE"></button></div>
+
+        <div class="risknote"><span>⚠</span><div>ជាមួយ <b>0.01 lot × 2</b>៖ SL មួយលើ 5m ខាតប្រហែល <b>$22</b>, លើ 15m ប្រហែល <b>$30</b>។ ឈប់ថ្ងៃនោះ ក្រោយខាត <b>$100</b> (កែបាន)។</div></div>
+        <div class="row"><button type="button" class="btn small">រក្សាទុក</button><span class="note2">SL និង TP ផ្ញើទៅ Exness ជាមួយ order នីមួយៗ។</span></div>
+      </section>
+
+      <!-- telegram -->
+      <section class="card keycard" aria-label="Telegram">
+        <div class="top"><h3>Telegram bot</h3><span class="tag"><i></i>មិនទាន់ភ្ជាប់</span></div>
+        <div class="form2">
+          <div class="field"><label>Bot token</label><input placeholder="បិទភ្ជាប់ token ពី @BotFather"></div>
+          <div class="field"><label>Chat ID</label><input placeholder="ឧ. 123456789"></div>
+        </div>
+        <div class="subhead">ផ្ញើអ្វីខ្លះ</div>
+        <div class="field"><label>សញ្ញាពី timeframe</label><div class="chips"><button type="button" aria-pressed="true">5m</button><button type="button" aria-pressed="true">15m</button><button type="button" aria-pressed="true">1H</button><button type="button" aria-pressed="true">4H</button></div></div>
+        <div class="tgsend">
+          <div class="sw"><div><b>សញ្ញាថ្មី</b><span>BUY/SELL, entry, SL, TP1, TP2</span></div><button type="button" class="switch" aria-pressed="true" aria-label="សញ្ញាថ្មី"></button></div>
+          <div class="sw"><div><b>TP / SL / BE</b><span>ពេលសញ្ញាដល់ TP1, TP2, SL</span></div><button type="button" class="switch" aria-pressed="true" aria-label="TP SL"></button></div>
+          <div class="sw"><div><b>Auto trade</b><span>ពេលចូល និងបិទ order ពិត (Key 1)</span></div><button type="button" class="switch" aria-pressed="true" aria-label="Auto trade"></button></div>
+          <div class="sw"><div><b>AI Bot</b><span>Trade របស់ AI Bot (Key 2)</span></div><button type="button" class="switch" aria-pressed="false" aria-label="AI Bot"></button></div>
+        </div>
+        <div class="msg"><span class="tgname">GoldSignal Bot</span>🔴 <b>SELL XAUUSD · 15m</b><br>Entry 3,579.37 · SL 3,590.84<br>TP1 3,562.17 · TP2 3,544.97<br>🤖 Auto trade៖ ចូលហើយ 0.01 × 2 (Demo)</div>
+        <div class="row"><button type="button" class="btn small">រក្សាទុក</button><button type="button" class="btn ghost small">ផ្ញើសារសាកល្បង</button></div>
+      </section>
+    </div>
+
+    <!-- RIGHT: AI Bot -->
+    <div class="col violet">
+      <div class="colhead"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="7" width="14" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg></span><div><h2>AI Bot</h2><p>OB Scalping · DCA · Trend 1m និងតម្លៃផ្សារ</p></div><span class="keytag">Key 2</span></div>
+      <section class="card keycard violet-lit" aria-label="API Key AI Bot">
+        <div class="top"><h3>API Key · AI Bot + Market data</h3><span class="tag up"><i></i>ភ្ជាប់ហើយ</span><span class="tag blue">DEMO</span></div>
+        <div class="acct2"><span class="coin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v10a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14h.01"/></svg></span><div><small>គណនី ••8896 · Key ••02e2</small><b>$530.45</b></div><span class="tag up right"><i></i>កំពុងទទួល XAUUSD</span></div>
+        <div class="field"><label>Key នេះប្រើសម្រាប់</label><div class="uses"><span>📈 តម្លៃផ្សារ XAUUSD ទាំងគេហទំព័រ</span><span>🤖 Order របស់ AI Bot</span></div></div>
+        <div class="form2">
+          <div class="field"><label>API key</label><input placeholder="Key ត្រូវបានរក្សាទុក (••02e2)"></div>
+          <div class="field"><label>លេខគណនី demo</label><input placeholder="••8896 (រក្សាទុករួច)"></div>
+          <div class="field wide"><label>Private key</label><input type="password" placeholder="បំពេញតែពេលចង់ប្តូរ"></div>
+          <div class="field wide"><label>Gateway (DNS)</label><input value="https://api.exness-api.com"></div>
+        </div>
+        <div class="row"><button type="button" class="btn small">រក្សាទុក និងតេស្ត</button><button type="button" class="btn danger small">ដក</button></div>
+        <p class="note2">ប៊ូតុង "Add a trading key" នៅទំព័រ AI Bot ត្រូវដកចេញ៖ Key ទាំងពីរគ្រប់គ្រងនៅទីនេះតែមួយកន្លែង។ ប្រភពតម្លៃ Binance នៅតែជ្រើសបាន ពេលគ្មាន Key 2។</p>
+      </section>
+
+      <section class="card keycard" aria-label="ការជូនដំណឹង">
+        <div class="top"><h3>ការជូនដំណឹង</h3></div>
+        <div class="sw"><div><b>សំឡេង</b><span>ពេលមានសញ្ញាថ្មី</span></div><button type="button" class="switch" aria-pressed="false" aria-label="សំឡេង"></button></div>
+      </section>
+
+      <section class="card keycard" aria-label="Auto trade លើ chart">
+        <div class="top"><h3>លើទំព័រ Chart &amp; Signal</h3><span class="tag blue">មើលជាមុន</span></div>
+        <div class="sigcard"><span class="dir">SELL</span><div><b>15m · 3,579.37</b><p>Auto trade៖ 0.01 × 2 · Demo · SL 3,590.84</p></div><span class="tag up"><i></i>TP1 ✓ +$17.20</span></div>
+        <p class="note2">សញ្ញានីមួយៗដែល bot ចូល trade នឹងមានស្លាក "Auto trade" និងលទ្ធផល $ ពិត ក្នុងទំព័រ Chart &amp; Signal និង Signals &amp; history។</p>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.tf, .opt').forEach((b) => b.addEventListener('click', () => { if (b.classList.contains('tf')) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); else b.parentElement.querySelectorAll('.opt').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+document.querySelectorAll('.switch').forEach((s) => s.addEventListener('click', () => s.setAttribute('aria-pressed', String(s.getAttribute('aria-pressed') !== 'true'))));
+document.querySelectorAll('.seg, .chips').forEach((g) => g.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (g.closest('.tgsend') || g.parentElement.querySelector('label')?.textContent.includes('timeframe')) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); else g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+</script>

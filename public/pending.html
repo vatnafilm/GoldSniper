@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#E9ECEE">
+<title>GoldSniper · រង់ចាំ approve</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/join.css?v=20261204p">
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<header class="top">
+  <span class="brand"><span class="logo"></span>GoldSniper</span>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="km">ខ្មែរ</button><button type="button" data-lang="en">EN</button></div>
+</header>
+<main class="wrap">
+  <ol class="steps">
+    <li class="ok"><b id="s1"></b><span id="email"></span></li>
+    <li class="ok"><b id="s2"></b><span id="s2s"></span></li>
+    <li class="on"><b id="s3"></b><span id="s3s"></span></li>
+  </ol>
+  <div class="row">
+    <section class="card big">
+      <div class="wait"><span class="spin" id="spin"></span><div><h1 id="title"></h1><p class="s" id="lead"></p></div></div>
+      <div class="receipt" id="rc" hidden><img id="rc-img" alt=""><div><b id="rc-t"></b><br><span class="note" id="rc-s"></span> <a href="/pay" id="rc-a"></a></div></div>
+    </section>
+    <section class="card">
+      <div class="kv"><span id="k-plan"></span><b id="v-plan"></b></div>
+      <div class="kv"><span id="k-status"></span><span class="pill p-wait" id="v-status"></span></div>
+      <div class="kv"><span id="k-ex"></span><b id="v-ex"></b></div>
+      <div class="acts"><a class="btn" href="/pay" id="pay" hidden></a><button type="button" class="btn ghost" id="out"></button></div>
+    </section>
+  </div>
+</main>
+<script>
+  const T = {
+    km: {
+      page: 'រង់ចាំ approve', s1: '✓ ចុះឈ្មោះ', s2: '✓ បង់ប្រាក់', s2s: (t) => `ផ្ញើវិក្កយបត្រ ${t}`, s3: '3 · រង់ចាំ Admin approve', s3s: 'ប្រហែល 1–12 ម៉ោង',
+      pending: ['កំពុងរង់ចាំ Admin approve', (t) => `យើងបានទទួលរូបវិក្កយបត្ររបស់អ្នក ម៉ោង ${t} · ទំព័រនេះនឹងចូល website ដោយខ្លួនឯង ពេល approve រួច`],
+      rejected: ['ការចុះឈ្មោះមិនត្រូវបាន approve', () => 'សូមទាក់ទង Admin សម្រាប់ព័ត៌មានបន្ថែម។'],
+      expired: ['កញ្ចប់របស់អ្នកផុតកំណត់ហើយ', () => 'សូមបង់ប្រាក់ម្តងទៀត ដើម្បីប្រើបន្ត។'],
+      blocked: ['គណនីត្រូវបានបិទ', () => 'សូមទាក់ទង Admin។'],
+      rcT: 'វិក្កយបត្រ', rcS: (t) => `ផ្ញើ ${t} · ខុស?`, rcA: 'ប្តូររូប',
+      plan: 'កញ្ចប់', planV: (p) => `${p.days === 30 ? '1 ខែ' : `${p.days} ថ្ងៃ`} · $${p.price}`, status: 'ការបង់ប្រាក់', ex: 'គណនី Exness',
+      st: { sent: 'កំពុងពិនិត្យ', rejected: 'មិន approve', blocked: 'បានបិទ', none: 'មិនទាន់បង់' }, pay: 'បង់ប្រាក់', out: 'ចាកចេញ',
+    },
+    en: {
+      page: 'Waiting for approval', s1: '✓ Signed up', s2: '✓ Paid', s2s: (t) => `Receipt sent ${t}`, s3: '3 · Admin approval', s3s: 'About 1–12 hours',
+      pending: ['Waiting for admin approval', (t) => `We got your receipt at ${t} · this page goes into the site by itself once you are approved`],
+      rejected: ['Your sign-up was not approved', () => 'Contact the admin for details.'],
+      expired: ['Your plan has ended', () => 'Pay again to keep using GoldSniper.'],
+      blocked: ['This account is closed', () => 'Contact the admin.'],
+      rcT: 'Receipt', rcS: (t) => `sent ${t} · wrong one?`, rcA: 'Change it',
+      plan: 'Plan', planV: (p) => `${p.days === 30 ? '1 month' : `${p.days} days`} · $${p.price}`, status: 'Payment', ex: 'Exness account',
+      st: { sent: 'Being checked', rejected: 'Not approved', blocked: 'Closed', none: 'Not paid' }, pay: 'Pay', out: 'Sign out',
+    },
+  };
+  const $ = (id) => document.getElementById(id);
+  let lang = (() => { try { return JSON.parse(localStorage.getItem('gs.lang')) === 'en' ? 'en' : 'km'; } catch { return 'km'; } })();
+  let me = null;
+  let pay = null;
+  // Time and date in Cambodia.
+  const hm = (t) => new Date(t + 7 * 3600000).toISOString().slice(11, 16);
+  const dhm = (t) => new Date(t + 7 * 3600000).toISOString().slice(5, 16).replace('T', ' ');
+  function render() {
+    const t = T[lang];
+    document.documentElement.lang = lang;
+    document.title = `GoldSniper · ${t.page}`;
+    for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    const s = me?.status ?? 'pending';
+    const rc = pay?.receipt;
+    const sent = rc?.status === 'sent';
+    const [title, lead] = t[s] ?? t.pending;
+    $('s1').textContent = t.s1; $('s2').textContent = t.s2; $('s3').textContent = t.s3; $('s3s').textContent = t.s3s;
+    $('s2s').textContent = sent ? t.s2s(hm(rc.t)) : '';
+    $('email').textContent = me?.email ?? '';
+    $('title').textContent = title; $('lead').textContent = lead(sent ? hm(rc.t) : '…');
+    $('spin').hidden = s !== 'pending';
+    $('rc').hidden = !(s === 'pending' && sent);
+    if (sent) { $('rc-img').src = `/api/pay/receipt?t=${rc.t}`; $('rc-t').textContent = t.rcT; $('rc-s').textContent = t.rcS(dhm(rc.t)); $('rc-a').textContent = t.rcA; }
+    $('k-plan').textContent = t.plan; $('k-status').textContent = t.status; $('k-ex').textContent = t.ex;
+    $('v-plan').textContent = pay ? t.planV(pay) : '—';
+    $('v-ex').textContent = me?.exnessId || '—';
+    const ps = s === 'blocked' || s === 'rejected' ? s : sent ? 'sent' : 'none';
+    $('v-status').textContent = t.st[ps];
+    $('v-status').className = `pill ${ps === 'sent' ? 'p-wait' : 'p-bad'}`;
+    $('pay').hidden = s !== 'expired'; $('pay').textContent = t.pay;
+    $('out').textContent = t.out;
+  }
+  async function load() {
+    try {
+      const r = await fetch('/api/me');
+      if (r.status === 401) return location.replace('/login');
+      me = await r.json();
+      if (me.role === 'owner' || me.status === 'active') return location.replace('/');
+      pay = await (await fetch('/api/pay')).json();
+      // Not paid yet, or the last photo was turned down: the payment page.
+      if ((me.status === 'pending' || me.status === 'expired') && pay.receipt?.status !== 'sent') return location.replace('/pay');
+    } catch { /* offline: keep the page */ }
+    render();
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.lang) {
+      lang = b.dataset.lang;
+      try { localStorage.setItem('gs.lang', JSON.stringify(lang)); } catch { /* private window */ }
+      render();
+    } else if (b.id === 'out') {
+      await fetch('/api/logout', { method: 'POST' }).catch(() => {});
+      location.replace('/login');
+    }
+  });
+  render();
+  load();
+  setInterval(load, 60000); // approved while waiting: straight into the site
+</script>
+</body>
+</html>

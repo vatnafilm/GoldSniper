@@ -1,0 +1,465 @@
+<!doctype html><html lang="km"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}</style></head><body><title>GoldSignal AI Bot Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: no chart. The trade is the one lit card and the page is built around it: the bar for the account
+   above, the bot's checklist beside it as a short pipeline that ends in what it will do. Under them the
+   entries, one day at a time, with the results beside. Settings wait at the bottom. */
+:root {
+  color-scheme: dark;
+  --bg: #060608; --card: #0F0F14; --card-2: #15151C; --well: #0A0A0E;
+  --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .16);
+  --text: #F4F5F8; --text-2: #B3B6C2; --muted: #8B8FA0;
+  --blue: #3B6CF6; --blue-2: #86A4FF; --violet: #A66BFF; --warn: #F2C230;
+  --up: #2EBD85; --down: #F6465D;
+  --glow: rgba(59, 108, 246, .34);
+  --tint-up: rgba(46, 189, 133, .14); --tint-down: rgba(246, 70, 93, .14); --tint-blue: rgba(59, 108, 246, .18);
+  --display: 'Space Grotesk', 'Kantumruy Pro', system-ui, sans-serif;
+  --ui: Inter, 'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 14px/1.55 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--blue-2); outline-offset: 2px; }
+.page { max-width: 1480px; margin: 0 auto; padding-block: 18px 40px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); background: radial-gradient(60% 420px at 50% 0, var(--glow), transparent 72%) no-repeat; display: flex; flex-direction: column; gap: 20px; }
+
+.top { display: flex; align-items: center; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 19px var(--display); letter-spacing: -.02em; }
+.mark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--blue), var(--violet)); box-shadow: 0 8px 24px var(--glow); }
+.mark svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.menu { margin: 0 auto; display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.menu a { padding: 8px 16px; border-radius: 999px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.menu a[aria-current] { background: var(--blue); color: #fff; font-weight: 600; box-shadow: 0 6px 22px var(--glow); }
+.seg { display: flex; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.seg button { min-height: 34px; padding: 0 13px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.demo { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; background: var(--line); color: var(--text-2); }
+.tag i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tag.up { background: var(--tint-up); color: var(--up); } .tag.down { background: var(--tint-down); color: var(--down); } .tag.blue { background: var(--tint-blue); color: var(--blue-2); }
+.muted { color: var(--muted); } .pos { color: var(--up); } .neg { color: var(--down); } .right { margin-left: auto; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 10px 26px var(--glow); white-space: nowrap; }
+.btn.ghost { background: none; border: 1px solid var(--line-2); box-shadow: none; color: var(--text); } .btn.ghost:hover { background: rgba(255, 255, 255, .06); }
+.btn.danger { background: none; border: 1px solid rgba(246, 70, 93, .45); box-shadow: none; color: var(--down); }
+.btn.small { min-height: 38px; padding: 0 14px; border-radius: 11px; font-size: 13px; }
+.btn:disabled { background: #23232D; color: var(--muted); box-shadow: none; cursor: not-allowed; }
+.link { padding: 2px 0; border: 0; background: none; color: var(--blue-2); font-size: 12.5px; font-weight: 600; } .link:hover { text-decoration: underline; }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+.card { display: flex; flex-direction: column; gap: 18px; padding: 26px; border-radius: 26px; background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); min-width: 0; }
+.eyebrow { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.lit { border-color: var(--line-2); background: radial-gradient(110% 120% at 0 0, var(--halo, var(--glow)), transparent 58%), radial-gradient(70% 90% at 100% 0, rgba(166, 107, 255, .12), transparent 62%), linear-gradient(180deg, var(--card-2), var(--card)); overflow: hidden; }
+
+/* the bar */
+.bar { display: flex; align-items: center; gap: 16px 30px; flex-wrap: wrap; padding: 18px 24px; border-radius: 24px; background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); }
+.acct { display: flex; align-items: center; gap: 16px; }
+.coin { width: 52px; height: 52px; border-radius: 17px; display: grid; place-items: center; background: var(--tint-blue); flex: none; }
+.coin svg { width: 24px; height: 24px; fill: none; stroke: var(--blue-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.acct small { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 12.5px; color: var(--text-2); }
+.acct b { display: block; font: 700 40px/1.1 var(--display); letter-spacing: -.04em; } .ghost { color: #4A4E5C; }
+.stats { display: flex; }
+.stats div { padding: 2px 26px; border-left: 1px solid var(--line); } .stats span { display: block; font-size: 12px; color: var(--muted); } .stats b { font: 600 20px/1.3 var(--display); letter-spacing: -.02em; } .stats small { font: 400 12px var(--ui); color: var(--muted); }
+.ctl { margin-left: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.state { text-align: right; } .state b { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-weight: 600; } .state span { font-size: 12.5px; color: var(--muted); }
+.state b i { width: 8px; height: 8px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 5px var(--tint-up); } .state.off b i { background: var(--muted); box-shadow: none; }
+
+/* the trade */
+.trade { grid-column: span 7; gap: 22px; --tone: var(--down); --halo: rgba(246, 70, 93, .22); } .trade.buy { --tone: var(--up); --halo: rgba(46, 189, 133, .2); } .trade.wait { --halo: var(--glow); }
+.call { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.call h2 { font: 700 clamp(56px, 6.4vw, 84px)/.92 var(--display); letter-spacing: -.05em; color: var(--tone); }
+.call p { color: var(--text-2); margin-top: 8px; }
+.call .pl { margin-left: auto; text-align: right; } .call .pl b { display: block; font: 700 46px/1 var(--display); letter-spacing: -.03em; } .call .pl span { display: inline-block; margin-top: 8px; }
+.rail { position: relative; height: 8px; margin: 34px 6px 52px; border-radius: 999px; background: linear-gradient(90deg, rgba(246, 70, 93, .55) 0 var(--e), rgba(46, 189, 133, .4) var(--e) 100%); }
+.rail .mk { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--c); border: 3px solid #16161D; }
+.rail .mk span { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+.rail .mk span b { display: block; font: 600 14px var(--display); color: var(--text); }
+.rail .mk:first-child span { left: -4px; transform: none; text-align: left; } .rail .mk.last span { left: auto; right: -4px; transform: none; text-align: right; }
+.rail .here { position: absolute; top: -34px; transform: translateX(-50%); padding: 3px 10px; border-radius: 999px; background: #fff; color: #0B0B10; font: normal 700 12px var(--display); white-space: nowrap; }
+.rail .here::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 20px; margin-left: -1px; background: #fff; }
+.legs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.legs div { padding: 14px 16px; border-radius: 16px; background: rgba(0, 0, 0, .26); border: 1px solid var(--line); }
+.legs span { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); } .legs span i { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--text-2)); }
+.legs b { display: block; margin-top: 3px; font: 600 19px/1.3 var(--display); letter-spacing: -.02em; } .legs em { font: normal 600 12.5px var(--ui); color: var(--c, var(--text-2)); }
+.trade-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
+.wait-big h2 { font: 600 34px/1.2 var(--display); letter-spacing: -.02em; text-wrap: balance; } .wait-big p { margin-top: 8px; color: var(--text-2); max-width: 52ch; }
+.next { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 18px; border-radius: 18px; background: rgba(0, 0, 0, .26); border: 1px solid var(--line); }
+.next .ico { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--tint-blue); flex: none; }
+.next .ico svg { width: 20px; height: 20px; fill: none; stroke: var(--blue-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.next b { display: block; font-weight: 600; } .next span { font-size: 12.5px; color: var(--muted); }
+.lastbox { display: flex; flex-direction: column; gap: 4px; margin-top: auto; padding: 18px 20px 16px; border-radius: 18px; background: rgba(0, 0, 0, .26); border: 1px solid var(--line); } .lastbox .rail { margin: 30px 6px 50px; height: 6px; } .lastbox .rail .mk { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+.last { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); } .last b { font: 700 18px var(--display); }
+
+/* the checklist, as a pipeline */
+.checks { grid-column: span 5; gap: 6px; }
+.checks .eyebrow { padding-bottom: 10px; }
+.step { position: relative; display: flex; gap: 14px; padding: 0 0 18px; }
+.step::before { content: ""; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--line); }
+.step.pass::before { background: rgba(46, 189, 133, .35); }
+.step i { position: relative; z-index: 1; flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: normal 700 13px var(--ui); background: var(--tint-up); color: var(--up); border: 1px solid rgba(46, 189, 133, .3); }
+.step.fail i { background: var(--tint-down); color: var(--down); border-color: rgba(246, 70, 93, .3); } .step.wait i { background: var(--well); color: var(--text-2); border-color: var(--line-2); }
+.step div { padding-top: 5px; min-width: 0; } .step b { display: block; font-weight: 600; } .step span { font-size: 12.5px; color: var(--muted); }
+.step .v { margin-left: auto; padding-top: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; } .step.pass .v { color: var(--up); } .step.fail .v { color: var(--down); } .step.wait .v { color: var(--muted); }
+.verdict { display: flex; align-items: center; gap: 12px; margin-top: auto; padding: 16px 18px; border-radius: 18px; background: var(--tint-blue); border: 1px solid rgba(59, 108, 246, .35); }
+.verdict i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--blue); flex: none; } .verdict i svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.verdict b { display: block; font-weight: 600; } .verdict span { font-size: 12.5px; color: var(--text-2); }
+
+/* the entries */
+.entries { grid-column: span 8; gap: 6px; }
+.head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 6px; } .head h3 { font: 600 24px/1.2 var(--display); letter-spacing: -.02em; } .head p { color: var(--muted); font-size: 13px; }
+.day { display: flex; align-items: baseline; gap: 12px; padding: 16px 0 8px; font-weight: 600; } .day span { font-weight: 400; color: var(--muted); font-size: 13px; } .day b { margin-left: auto; font: 600 16px var(--display); }
+.row { display: grid; grid-template-columns: 60px 66px 92px minmax(0, 1fr) 96px; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.row time { font: 600 18px var(--display); letter-spacing: -.01em; }
+.side { justify-self: start; padding: 4px 11px; border-radius: 999px; font: 700 11.5px var(--ui); letter-spacing: .03em; } .side.sell { background: var(--tint-down); color: var(--down); } .side.buy { background: var(--tint-up); color: var(--up); }
+.row .at { font: 500 15px var(--display); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; } .pills span { display: inline-flex; gap: 7px; padding: 4px 10px; border-radius: 9px; font-size: 12px; font-weight: 600; background: var(--tint-up); color: var(--up); } .pills span.l { background: var(--tint-down); color: var(--down); } .pills span.n { background: var(--line); color: var(--text-2); } .pills span b { font-weight: 500; opacity: .85; }
+.row .sum { text-align: right; font: 700 18px var(--display); letter-spacing: -.02em; }
+.more { align-self: flex-start; margin-top: 10px; }
+
+/* the results */
+.res { grid-column: span 4; }
+.win { display: flex; align-items: center; gap: 18px; }
+.ring { position: relative; width: 110px; height: 110px; flex: none; color: var(--up); }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); } .ring circle { fill: none; stroke-width: 9; stroke-linecap: round; } .ring .t { stroke: var(--line); } .ring .p { stroke: currentColor; }
+.ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; } .ring b { font: 700 26px/1.05 var(--display); } .ring span { font-size: 10.5px; color: var(--muted); }
+.win .big { display: block; font: 700 40px/1.05 var(--display); letter-spacing: -.03em; } .win .s { font-size: 13px; color: var(--muted); }
+.bars { display: flex; gap: 3px; height: 110px; background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat; } .bars i { flex: 1; min-width: 3px; background: linear-gradient(to top, transparent 50%, var(--up) 50% calc(50% + var(--h)), transparent 0); } .bars i.l { background: linear-gradient(to bottom, transparent 50%, var(--down) 50% calc(50% + var(--h)), transparent 0); }
+.bars-cap { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: -10px; }
+.kv { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); } .kv span { color: var(--muted); } .kv b { margin-left: auto; text-align: right; font-weight: 600; }
+
+/* settings */
+.set { grid-column: span 12; }
+.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.tiles div { padding: 14px 16px; border-radius: 16px; background: var(--well); border: 1px solid var(--line); } .tiles span { display: block; font-size: 12px; color: var(--muted); } .tiles b { font: 600 18px/1.4 var(--display); }
+.sws { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 36px; }
+.sw { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line); } .sw div { min-width: 0; } .sw b { display: block; font-weight: 600; } .sw span { font-size: 12.5px; color: var(--muted); }
+.sw button { margin-left: auto; flex: none; width: 50px; height: 30px; padding: 3px; border: 0; border-radius: 999px; background: #3A3A46; display: flex; } .sw button::after { content: ""; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: margin .15s; } .sw button[aria-checked="true"] { background: var(--blue); } .sw button[aria-checked="true"]::after { margin-left: 20px; }
+.links { grid-column: span 12; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.links a { display: flex; align-items: center; gap: 12px; padding: 20px 26px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); font-weight: 600; } .links a:hover { border-color: var(--line-2); } .links a em { margin-left: auto; font-style: normal; font-weight: 400; color: var(--muted); }
+
+/* before an account is connected */
+.connect { grid-column: span 7; gap: 20px; }
+.connect h2 { font: 600 32px/1.25 var(--display); letter-spacing: -.02em; text-wrap: balance; max-width: 24ch; } .connect h2 + p { margin-top: 8px; color: var(--text-2); max-width: 60ch; }
+.how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.how div { padding: 14px 16px; border-radius: 16px; background: rgba(0, 0, 0, .28); border: 1px solid var(--line); font-size: 12.5px; color: var(--text-2); } .how b { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; color: var(--text); font-size: 13.5px; } .how i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--tint-blue); color: var(--blue-2); font: normal 700 12px var(--display); }
+.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; } .field.wide { grid-column: 1 / -1; } .field label { font-size: 13px; font-weight: 600; } .field small { font-size: 12px; color: var(--muted); }
+.field input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--well); } .field input::placeholder { color: #5E6272; }
+.go { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; } .go span { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); } .go svg { width: 16px; height: 16px; fill: none; stroke: var(--up); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.empty-card { border-style: dashed; border-color: var(--line-2); background: #0B0B10; } .empty-card p { color: var(--muted); font-size: 13px; }
+.skel { display: flex; flex-direction: column; gap: 10px; } .skel i { height: 12px; border-radius: 999px; background: rgba(255, 255, 255, .07); }
+.note { font-size: 11.5px; color: var(--muted); }
+[data-state="off"] .on-only, [data-state="on"] .off-only, [data-state="hold"] .off-only, [data-state="off"] .connected { display: none; }
+
+@media (max-width: 1100px) {
+  .trade, .checks, .entries, .res, .connect { grid-column: span 12; } .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sws { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats div:first-child { border-left: 0; padding-left: 0; } .ctl { margin-left: 0; }
+}
+@media (max-width: 720px) {
+  .page { padding-block: 12px 30px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); gap: 12px; }
+  .top { flex-wrap: wrap; gap: 10px; } .brand { margin-right: auto; } .menu { order: 3; width: 100%; margin: 0; }
+  .demo { width: 100%; } .demo .seg { flex: 1; } .demo .seg button { flex: 1; padding: 0 6px; }
+  .bar { padding: 16px 18px; } .acct b { font-size: 34px; } .stats { width: 100%; } .stats div { flex: 1; padding: 2px 0 2px 12px; } .stats b { font-size: 15px; }
+  .ctl { width: 100%; } .state { text-align: left; margin-right: auto; } .state b { justify-content: flex-start; }
+  .grid { gap: 12px; } .card { padding: 20px; border-radius: 22px; }
+  .call h2 { font-size: 52px; } .call .pl b { font-size: 34px; } .legs { grid-template-columns: minmax(0, 1fr); } .legs div { display: flex; align-items: baseline; gap: 10px; } .legs b { margin: 0 0 0 auto; font-size: 17px; }
+  .rail .mk span { font-size: 10.5px; } .rail .mk span b { font-size: 12px; } .trade-foot .btn { width: 100%; }
+  .row { grid-template-columns: 52px auto minmax(0, 1fr) auto; gap: 8px 12px; } .row time { font-size: 16px; } .row .pills { grid-column: 1 / -1; grid-row: 2; } .row .sum { font-size: 17px; }
+  .head .seg { width: 100%; } .head .seg button { flex: 1; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sws, .links, .how, .form { grid-template-columns: minmax(0, 1fr); } .links { gap: 12px; }
+  .connect h2 { font-size: 25px; } .go .btn { width: 100%; }
+}
+</style>
+
+<div class="page" id="page" data-state="on">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M4 16l5-5 4 3 7-8M15 6h5v5"/></svg></span>GoldSignal</div>
+    <nav class="menu" aria-label="ម៉ឺនុយ">
+      <a href="#">ទំព័រដើម</a><a href="#">ក្រាហ្វ និងសញ្ញា</a><a href="#">សញ្ញា និងប្រវត្តិ</a><a href="#">សាក Trend</a><a href="#" aria-current="page">AI Bot</a><a href="#">ការកំណត់</a>
+    </nav>
+  </header>
+  <div class="demo">មើល mockup៖
+    <div class="seg" role="group" aria-label="ស្ថានភាពក្នុង mockup"><button type="button" data-state-btn="off" aria-pressed="false">មុនភ្ជាប់គណនី</button><button type="button" data-state-btn="on" aria-pressed="true">Bot កំពុងរង់ចាំ</button><button type="button" data-state-btn="hold" aria-pressed="false">Bot កំពុងកាន់ trade</button></div>
+  </div>
+
+  <!-- the account and the switch -->
+  <section class="bar" aria-label="គណនី និងបញ្ជា bot">
+    <div class="acct">
+      <span class="coin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v10a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14h.01"/></svg></span>
+      <div class="connected"><small>គណនី Exness <span class="tag blue">DEMO</span><span class="tag up"><i></i>ភ្ជាប់ហើយ</span><button type="button" class="link">ប្តូរគណនី</button></small><b id="bal"></b></div>
+      <div class="off-only"><small>គណនី Exness <span class="tag"><i></i>មិនទាន់ភ្ជាប់</span></small><b class="ghost">$ — —</b></div>
+    </div>
+    <div class="stats connected" id="stats"></div>
+    <div class="ctl">
+      <div class="state connected"><b><i></i><span id="st-title"></span></b><span id="st-sub"></span></div>
+      <div class="state off off-only"><b><i></i>Bot ឈប់</b><span>ភ្ជាប់គណនី ដើម្បីបើក Demo</span></div>
+      <button type="button" class="btn connected">ឈប់ bot</button>
+      <button type="button" class="btn ghost off-only">Start Paper</button>
+    </div>
+  </section>
+
+  <main class="grid">
+    <!-- connected: the trade (or the wait) -->
+    <section class="card lit trade connected" id="trade" aria-label="Trade"></section>
+
+    <!-- not connected: the form -->
+    <section class="card lit connect off-only" aria-label="ភ្ជាប់គណនី Exness">
+      <div class="eyebrow">គណនី Exness សម្រាប់ Auto trade <span class="tag right"><i></i>មិនទាន់ភ្ជាប់</span></div>
+      <div><h2>ភ្ជាប់គណនី Exness ដើម្បីឱ្យ bot trade ស្វ័យប្រវត្តិ</h2><p>API key ក្នុងទំព័រ "ការកំណត់" ប្រើសម្រាប់ទាញតម្លៃទីផ្សារ។ ទីនេះជា key មួយទៀត ដែលមានសិទ្ធិដាក់ order លើគណនី demo របស់អ្នក។</p></div>
+      <div class="how">
+        <div><b><i>1</i>បង្កើត API key</b>ក្នុង Exness Personal Area សម្រាប់គណនី demo ដោយជ្រើស "Trading: Full access"</div>
+        <div><b><i>2</i>ចម្លង key ទាំងពីរ</b>API key និង Private key (Exness បង្ហាញ private key តែម្តងគត់)</div>
+        <div><b><i>3</i>បិទភ្ជាប់ខាងក្រោម</b>ដាក់លេខគណនី trading រួចចុច "ភ្ជាប់គណនី"</div>
+      </div>
+      <div class="form">
+        <div class="field"><label for="cx-key">API key</label><input id="cx-key" type="text" readonly placeholder="exnsk-…"></div>
+        <div class="field"><label for="cx-acc">លេខគណនី trading</label><input id="cx-acc" type="text" readonly placeholder="ឧទាហរណ៍ 123456789"></div>
+        <div class="field wide"><label for="cx-priv">Private key</label><input id="cx-priv" type="password" readonly placeholder="បិទភ្ជាប់ private key"><small>រក្សាទុកតែលើកុំព្យូទ័រដែលដំណើរការ GoldSignal</small></div>
+      </div>
+      <div class="go"><button type="button" class="btn" data-state-btn="on">ភ្ជាប់គណនី</button><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Bot ទទួលតែគណនី demo ប៉ុណ្ណោះ</span></div>
+    </section>
+
+    <!-- what the bot checks -->
+    <section class="card checks" aria-label="Bot កំពុងពិនិត្យអ្វី"><div class="eyebrow">Bot ពិនិត្យអ្វី មុនចូល trade <span class="muted right" id="ck-time"></span></div><div id="steps"></div><div class="verdict" id="verdict"></div></section>
+
+    <!-- the entries and the results -->
+    <section class="card entries connected" aria-label="Trade entry">
+      <div class="head"><div><h3>Trade entry</h3><p id="ent-sub"></p></div>
+        <div class="seg right" role="group" aria-label="រយៈពេល"><button type="button" data-range="today" aria-pressed="false">ថ្ងៃនេះ</button><button type="button" data-range="week" aria-pressed="true">7 ថ្ងៃ</button><button type="button" data-range="all" aria-pressed="false">ទាំងអស់</button></div></div>
+      <div id="ent"></div>
+    </section>
+    <section class="card res connected" aria-label="លទ្ធផល" id="res"></section>
+    <section class="card empty-card off-only" style="grid-column: span 12"><div class="eyebrow">Balance និង Trade entry</div><div class="skel" aria-hidden="true"><i style="width:62%"></i><i style="width:48%"></i><i style="width:55%"></i></div><p>ក្រោយភ្ជាប់គណនី Balance នឹងបង្ហាញនៅរបារខាងលើ ហើយ trade ដែល bot ចូលនឹងបង្ហាញនៅទីនេះ។</p></section>
+
+    <section class="card set" aria-label="ការកំណត់ bot">
+      <div class="head"><div><h3>ការកំណត់ bot</h3><p>លេខទាំងអស់គិតជា "លេខ" នៃតម្លៃមាស (1 លេខ = $1)</p></div><button type="button" class="btn ghost small right">កែលេខ</button></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="sws" id="sws"></div>
+    </section>
+    <div class="links"><a href="#">ច្បាប់ចូល trade <em>បើកមើល →</em></a><a href="#">Backtest 30 ថ្ងៃ <em id="ref"></em></a><a href="#">កំណត់ហេតុ bot <span class="tag" id="log-n"></span><em>បើកមើល →</em></a></div>
+  </main>
+  <p class="note">នេះជា mockup សម្រាប់ពិនិត្យការរចនា ដែលប្រើលេខពិតពីគណនី demo។ "Bot កំពុងកាន់ trade" បង្ហាញ trade SELL ម៉ោង 00:28 ជាគំរូ។ ប្រអប់បំពេញវាយមិនបានទេ៖ កុំដាក់ API key ពិតក្នុង mockup។ លទ្ធផល demo និង backtest មិនធានាលទ្ធផលពេលខាងមុខ; មិនមែនជាការណែនាំហិរញ្ញវត្ថុទេ។</p>
+</div>
+
+<script>
+const BOT = {"account":{"type":"Standard","currency":"USD","balance":551,"equity":551},"settings":{"volume":"0.01","maxTradesPerDay":100,"maxDailyLossR":15,"maxSpread":0.35,"tpUsd":0,"slUsd":0,"beTrigger":1,"beLock":0.5,"beTriggerR":2,"legs":3,"trend15":true,"trend1h":true,"minSl":3,"maxSl":5,"stoch":false,"noSweep":true,"skipFrom":19,"skipTo":24,"newsPause":true},"position":null,"quote":{"bid":3536.196,"ask":3536.417,"spread":0.22100000000000364},"now":{"time":1795630740000,"close":3537.759,"one":1,"two":-1,"level":3534.044,"stop":3541.0380000000005,"height":6.944000000000415,"m15":1,"h1":-1,"k":90.33960601388283,"d":80.03239896021115,"blocked":"trend15"},"blocked":null,"today":{"n":3,"wins":0,"win":0,"net":-3.096192753356399,"usd":-16.830000000000002},"totals":{"paper":{"n":0,"wins":0,"win":0,"net":0,"usd":0},"demo":{"n":48,"wins":28,"win":0.5833333333333334,"net":13.255285105884353,"usd":45.33}},"reference":{"days":30,"all":{"n":783,"win":0.45338441890166026,"net":70.93181683207743,"usd":239.5250000000333},"last10":{"n":453,"win":0.46357615894039733,"net":69.69550750301231,"usd":248.78500000002737},"cost":0.22},"logCount":40,"trades":[{"mode":"demo","time":1795627683985,"signalTime":1795627620000,"exitTime":1795628194281,"dir":-1,"entry":3500.678,"stop":3505.0440000000003,"tp":3484.3839999999987,"exit":3505.709,"reason":"manual","leg":3,"usd":-5.03,"r":-0.9253264668014756},{"mode":"demo","time":1795627683985,"signalTime":1795627620000,"exitTime":1795628194289,"dir":-1,"entry":3500.482,"stop":3505.0440000000003,"tp":3489.548999999999,"exit":3505.576,"reason":"manual","leg":2,"usd":-5.09,"r":-0.9369137391943573},{"mode":"demo","time":1795627683985,"signalTime":1795627620000,"exitTime":1795628194335,"dir":-1,"entry":3499.607,"stop":3505.0440000000003,"tp":3494.7139999999995,"exit":3506.316,"reason":"manual","leg":1,"usd":-6.71,"r":-1.233952547360566},{"mode":"demo","time":1795618148688,"signalTime":1795618080000,"exitTime":1795618515971,"dir":-1,"entry":3460.599,"stop":3466.6600000000003,"tp":3446.8439999999996,"exit":3466.66,"reason":"sl","leg":3,"usd":-6.06,"r":-1.1987737341770375},{"mode":"demo","time":1795618148688,"signalTime":1795618080000,"exitTime":1795618515993,"dir":-1,"entry":3460.938,"stop":3466.6600000000003,"tp":3451.798,"exit":3466.66,"reason":"sl","leg":2,"usd":-5.72,"r":-1.1317246835441441},{"mode":"demo","time":1795618148688,"signalTime":1795618080000,"exitTime":1795618335097,"dir":-1,"entry":3461.604,"stop":3466.6600000000003,"tp":3456.752,"exit":3456.752,"reason":"tp","leg":1,"usd":4.85,"r":0.959651898734056},{"mode":"demo","time":1795617899627,"signalTime":1795617780000,"exitTime":1795617925872,"dir":-1,"entry":3454.983,"stop":3459.9420000000005,"tp":3443.5939999999987,"exit":3459.942,"reason":"sl","leg":3,"usd":-4.96,"r":-1.2142507345738207},{"mode":"demo","time":1795617899627,"signalTime":1795617780000,"exitTime":1795617925844,"dir":-1,"entry":3454.778,"stop":3459.9420000000005,"tp":3447.680999999999,"exit":3459.942,"reason":"sl","leg":2,"usd":-5.16,"r":-1.2644466209598069},{"mode":"demo","time":1795617899627,"signalTime":1795617780000,"exitTime":1795617926006,"dir":-1,"entry":3455.858,"stop":3459.9420000000005,"tp":3451.7679999999996,"exit":3459.942,"reason":"sl","leg":1,"usd":-4.08,"r":-0.9999999999998886},{"mode":"demo","time":1795615809668,"signalTime":1795615740000,"exitTime":1795617069634,"dir":-1,"entry":3482.627,"stop":3482.054,"tp":3461.008,"exit":3461.008,"reason":"tp","leg":3,"usd":21.62,"r":2.9238571814984393},{"mode":"demo","time":1795615809668,"signalTime":1795615740000,"exitTime":1795616882230,"dir":-1,"entry":3482.556,"stop":3482.054,"tp":3468.243,"exit":3468.243,"reason":"tp","leg":2,"usd":14.31,"r":1.9357587232891063},{"mode":"demo","time":1795615809668,"signalTime":1795615740000,"exitTime":1795616707726,"dir":-1,"entry":3482.554,"stop":3489.9480000000003,"tp":3475.478,"exit":3475.478,"reason":"tp","leg":1,"usd":7.08,"r":0.9569921558019744},{"mode":"demo","time":1795615413763,"signalTime":1795615320000,"exitTime":1795615664425,"dir":-1,"entry":3480.994,"stop":3487.637,"tp":3462.9649999999997,"exit":3487.637,"reason":"sl","leg":3,"usd":-6.64,"r":-1.0971098265895474},{"mode":"demo","time":1795615413763,"signalTime":1795615320000,"exitTime":1795615664347,"dir":-1,"entry":3480.747,"stop":3487.637,"tp":3469.133,"exit":3487.637,"reason":"sl","leg":2,"usd":-6.89,"r":-1.1379025598678771},{"mode":"demo","time":1795615413763,"signalTime":1795615320000,"exitTime":1795615664363,"dir":-1,"entry":3481.582,"stop":3487.637,"tp":3475.301,"exit":3487.637,"reason":"sl","leg":1,"usd":-6.06,"r":-1},{"mode":"demo","time":1795607917041,"signalTime":1795607820000,"exitTime":1795607928674,"dir":-1,"entry":3507.283,"stop":3510.7870000000003,"tp":3496.3109999999997,"exit":3496.311,"reason":"tp","leg":3,"usd":10.97,"r":3.36977886977847},{"mode":"demo","time":1795607917041,"signalTime":1795607820000,"exitTime":1795607928547,"dir":-1,"entry":3507.755,"stop":3510.7870000000003,"tp":3499.93,"exit":3499.93,"reason":"tp","leg":2,"usd":7.83,"r":2.403255528255381},{"mode":"demo","time":1795607917041,"signalTime":1795607820000,"exitTime":1795607927635,"dir":-1,"entry":3507.531,"stop":3510.7870000000003,"tp":3503.549,"exit":3503.549,"reason":"tp","leg":1,"usd":3.98,"r":1.2229729729728465},{"mode":"demo","time":1795603382745,"signalTime":1795603320000,"exitTime":1795606083508,"dir":-1,"entry":3530.236,"stop":3529.583,"tp":3519.7539999999995,"exit":3519.754,"reason":"tp","leg":3,"usd":10.48,"r":3.044437990124696},{"mode":"demo","time":1795603382745,"signalTime":1795603320000,"exitTime":1795605926868,"dir":-1,"entry":3530.275,"stop":3529.583,"tp":3523.1969999999997,"exit":3523.197,"reason":"tp","leg":2,"usd":7.08,"r":2.0557653209409064},{"mode":"demo","time":1795603382745,"signalTime":1795603320000,"exitTime":1795605207661,"dir":-1,"entry":3530.083,"stop":3533.5260000000003,"tp":3526.64,"exit":3526.64,"reason":"tp","leg":1,"usd":3.44,"r":1},{"mode":"demo","time":1795599231704,"signalTime":1795599120000,"exitTime":1795599275941,"dir":-1,"entry":3524.57,"stop":3527.873,"tp":3513.729,"exit":3528.53,"reason":"manual","leg":3,"usd":-3.96,"r":-1.1199095022624352},{"mode":"demo","time":1795599231704,"signalTime":1795599120000,"exitTime":1795599275971,"dir":-1,"entry":3524.569,"stop":3527.873,"tp":3517.265,"exit":3528.53,"reason":"manual","leg":2,"usd":-3.96,"r":-1.1201923076923572},{"mode":"demo","time":1795599231704,"signalTime":1795599120000,"exitTime":1795599276064,"dir":-1,"entry":3524.337,"stop":3527.873,"tp":3520.801,"exit":3528.345,"reason":"manual","leg":1,"usd":-4.01,"r":-1.1334841628958554},{"mode":"demo","time":1795596248912,"signalTime":1795596180000,"exitTime":1795598822685,"dir":-1,"entry":3536.963,"stop":3536.259,"tp":3526.3999999999987,"exit":3526.4,"reason":"tp","leg":3,"usd":10.56,"r":3.05907906168514},{"mode":"demo","time":1795596248912,"signalTime":1795596180000,"exitTime":1795598424521,"dir":-1,"entry":3537.02,"stop":3536.259,"tp":3529.852999999999,"exit":3529.853,"reason":"tp","leg":2,"usd":7.17,"r":2.0755864465679195},{"mode":"demo","time":1795596248912,"signalTime":1795596180000,"exitTime":1795596745327,"dir":-1,"entry":3536.759,"stop":3540.2120000000004,"tp":3533.3059999999996,"exit":3533.306,"reason":"tp","leg":1,"usd":3.45,"r":0.9999999999998683},{"mode":"demo","time":1795590362580,"signalTime":1795590300000,"exitTime":1795590599935,"dir":-1,"entry":3519.186,"stop":3521.4100000000003,"tp":3516.1130000000003,"exit":3521.41,"reason":"sl","leg":null,"usd":-2.22,"r":-0.9999999999997955},{"mode":"demo","time":1795589713678,"signalTime":1795589640000,"exitTime":1795589730245,"dir":-1,"entry":3518.262,"stop":3517.762,"tp":3515.355,"exit":3517.762,"reason":"be","leg":null,"usd":0.5,"r":0.2717391304347611},{"mode":"demo","time":1795589223727,"signalTime":1795589160000,"exitTime":1795589469216,"dir":-1,"entry":3520.36,"stop":3519.86,"tp":3517.36,"exit":3519.86,"reason":"be","leg":null,"usd":0.5,"r":0.1498800959232506},{"mode":"demo","time":1795588382759,"signalTime":1795588320000,"exitTime":1795588397176,"dir":-1,"entry":3524.104,"stop":3523.604,"tp":3520.936,"exit":3523.604,"reason":"be","leg":null,"usd":0.5,"r":0.13144058885381935},{"mode":"demo","time":1795588262793,"signalTime":1795588200000,"exitTime":1795588272563,"dir":-1,"entry":3525.049,"stop":3524.549,"tp":3521.7870000000003,"exit":3525.515,"reason":"be","leg":null,"usd":-0.47,"r":-0.14621901474736207},{"mode":"demo","time":1795587727427,"signalTime":1795587660000,"exitTime":1795588210840,"dir":-1,"entry":3522.213,"stop":3527.0840000000003,"tp":3519.001,"exit":3527.084,"reason":"sl","leg":null,"usd":-4.87,"r":-0.9999999999999066},{"mode":"demo","time":1795587242200,"signalTime":1795587180000,"exitTime":1795587268144,"dir":-1,"entry":3525.808,"stop":3525.308,"tp":3522.7290000000003,"exit":3525.748,"reason":"be","leg":null,"usd":0.06,"r":0.013392857142843549},{"mode":"demo","time":1795586762382,"signalTime":1795586700000,"exitTime":1795586866902,"dir":-1,"entry":3521.519,"stop":3521.019,"tp":3518.01,"exit":3518.01,"reason":"tp","leg":null,"usd":3.51,"r":1.836211407639256},{"mode":"demo","time":1795586370823,"signalTime":1795586280000,"exitTime":1795586435978,"dir":-1,"entry":3522.802,"stop":3522.302,"tp":3519.856,"exit":3519.856,"reason":"tp","leg":null,"usd":2.95,"r":0.8298591549295103},{"mode":"demo","time":1795585959818,"signalTime":1795585860000,"exitTime":1795585984148,"dir":-1,"entry":3525.622,"stop":3528.137,"tp":3522.713,"exit":3528.137,"reason":"sl","leg":null,"usd":-2.52,"r":-1},{"mode":"demo","time":1795585688182,"signalTime":1795585620000,"exitTime":1795585774061,"dir":-1,"entry":3527.51,"stop":3527.01,"tp":3524.551,"exit":3527.01,"reason":"be","leg":null,"usd":0.5,"r":0.08533879501621548},{"mode":"demo","time":1795585463757,"signalTime":1795585380000,"exitTime":1795585684537,"dir":-1,"entry":3531.631,"stop":3531.131,"tp":3528.444,"exit":3528.444,"reason":"tp","leg":null,"usd":3.19,"r":0.9409506938292699},{"mode":"demo","time":1795585382239,"signalTime":1795585320000,"exitTime":1795585439374,"dir":1,"entry":3534.637,"stop":3532.022,"tp":3538.003,"exit":3532.022,"reason":"sl","leg":null,"usd":-2.62,"r":-1},{"mode":"demo","time":1795584992695,"signalTime":1795584900000,"exitTime":1795585223696,"dir":-1,"entry":3535.43,"stop":3534.93,"tp":3532.891,"exit":3535.428,"reason":"be","leg":null,"usd":0,"r":0.00035360678924196666},{"mode":"demo","time":1795584844232,"signalTime":1795584780000,"exitTime":1795584959832,"dir":-1,"entry":3537.691,"stop":3537.191,"tp":3534.79,"exit":3537.191,"reason":"be","leg":null,"usd":0.5,"r":0.07957981855800918},{"mode":"demo","time":1795584761196,"signalTime":1795584660000,"exitTime":1795584785999,"dir":1,"entry":3540.044,"stop":3540.544,"tp":3543.123,"exit":3543.123,"reason":"tp","leg":null,"usd":3.08,"r":0.5008132726089962},{"mode":"demo","time":1795584421986,"signalTime":1795584360000,"exitTime":1795584480584,"dir":-1,"entry":3545.695,"stop":3545.195,"tp":3542.5280000000002,"exit":3542.528,"reason":"tp","leg":null,"usd":3.17,"r":1.59386009058895},{"mode":"demo","time":1795584185196,"signalTime":1795584120000,"exitTime":1795584259921,"dir":1,"entry":3546.256,"stop":3544.419,"tp":3552.535,"exit":3546.503,"reason":"sl","leg":null,"usd":0.25,"r":0.13445835601540543},{"mode":"demo","time":1795584062310,"signalTime":1795584000000,"exitTime":1795584166196,"dir":-1,"entry":3547.224,"stop":3548.965,"tp":3542.001,"exit":3546.066,"reason":"sl","leg":null,"usd":1.16,"r":0.6651349798968215},{"mode":"demo","time":1795583915332,"signalTime":1795583820000,"exitTime":1795583993511,"dir":1,"entry":3546.849,"stop":3543.852,"tp":3555.840000000001,"exit":3548.873,"reason":"sl","leg":null,"usd":2.02,"r":0.6753420086752372},{"mode":"demo","time":1795583765399,"signalTime":1795583700000,"exitTime":1795583913296,"dir":-1,"entry":3544.921,"stop":3547.2700000000004,"tp":3537.874,"exit":3547.27,"reason":"sl","leg":null,"usd":-2.35,"r":-0.9999999999998064}]};
+const NOW = 1795630753805;
+const TZ = 7 * 3600000; // Cambodia time
+const MIN = 60000;
+const MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+const DAYS = ['ថ្ងៃអាទិត្យ', 'ថ្ងៃច័ន្ទ', 'ថ្ងៃអង្គារ', 'ថ្ងៃពុធ', 'ថ្ងៃព្រហស្បតិ៍', 'ថ្ងៃសុក្រ', 'ថ្ងៃសៅរ៍'];
+const $ = (id) => document.getElementById(id);
+const kh = (ms) => new Date(ms + TZ);
+const pad = (n) => String(n).padStart(2, '0');
+const hm = (ms) => `${pad(kh(ms).getUTCHours())}:${pad(kh(ms).getUTCMinutes())}`;
+const dm = (ms) => `${pad(kh(ms).getUTCDate())}/${pad(kh(ms).getUTCMonth() + 1)}`;
+const keyOf = (ms) => kh(ms).toISOString().slice(0, 10);
+const price = (x) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (x) => `${x >= 0 ? '+' : '−'}$${price(Math.abs(x))}`;
+const tone = (x) => (x >= 0 ? 'pos' : 'neg');
+const s = BOT.settings;
+const resting = (ms) => {
+  if (s.skipFrom === s.skipTo) return false;
+  const h = kh(ms).getUTCHours();
+  return s.skipFrom < s.skipTo ? h >= s.skipFrom && h < s.skipTo : h >= s.skipFrom || h < s.skipTo;
+};
+
+// ---- entries: the positions grouped per entry, newest first
+const groups = [];
+{
+  const by = new Map();
+  for (const t of BOT.trades.filter((x) => x.mode === 'demo')) {
+    const k = t.signalTime ?? t.time;
+    if (!by.has(k)) by.set(k, { key: k, time: t.time, dir: t.dir, stop: t.stop, end: t.exitTime, usd: 0, legs: [] });
+    const g = by.get(k);
+    g.time = Math.min(g.time, t.time);
+    g.end = Math.max(g.end, t.exitTime);
+    g.stop = g.dir < 0 ? Math.max(g.stop, t.stop) : Math.min(g.stop, t.stop);
+    g.usd += t.usd;
+    g.legs.push(t);
+  }
+  groups.push(...[...by.values()].sort((a, b) => b.time - a.time));
+  for (const g of groups) {
+    g.legs.sort((a, b) => (a.leg ?? 0) - (b.leg ?? 0));
+    g.entry = g.legs[0].entry;
+  }
+}
+// The trade for the "holding" view: the 00:28 sell, drawn as if it were still open.
+const SAMPLE = (() => {
+  const g = groups[0];
+  const px = 3497.79;
+  return { dir: g.dir, time: g.time, entry: g.entry, stop: g.stop, px, legs: g.legs.map((l) => ({ k: l.leg, tp: l.tp, entry: l.entry, pnl: g.dir * (px - l.entry) })) };
+})();
+const WHY = { tp: (l) => `TP${l.leg ?? ''}`, sl: () => 'SL', be: () => 'BE', manual: () => 'SL' }; // the 00:28 exits slipped past the stop; named SL as the fixed bot now does
+const pills = (g) => g.legs.map((l) => `<span class="${l.usd > 0.005 ? '' : l.usd < -0.005 ? 'l' : 'n'}">${(WHY[l.reason] ?? (() => l.reason))(l)} <b>${money(l.usd)}</b></span>`).join('');
+const total = groups.reduce((a, g) => a + g.usd, 0);
+const wins = groups.filter((g) => g.usd > 0).length;
+const n = BOT.now;
+const word = (x) => (x > 0 ? 'ឡើង' : x < 0 ? 'ចុះ' : 'មិនច្បាស់');
+
+function renderBar(hold) {
+  const floating = hold ? SAMPLE.legs.reduce((a, l) => a + l.pnl, 0) : 0;
+  $('bal').textContent = `$${price(BOT.account.balance)}`;
+  $('stats').innerHTML = [['Equity', `$${price(BOT.account.balance + floating)}`, ''], ['ចំណេញថ្ងៃនេះ', money(BOT.today.usd), BOT.today.n ? tone(BOT.today.usd) : ''], ['ចំណេញសរុប', money(total), tone(total)], ['Entry ឈ្នះ', `${Math.round(wins / groups.length * 100)}% <small>នៃ ${groups.length}</small>`, '']]
+    .map(([k, v, c]) => `<div><span>${k}</span><b class="${c}">${v}</b></div>`).join('');
+  $('st-title').textContent = resting(NOW) ? `សម្រាកដល់ ${s.skipTo}:00` : hold ? `Bot កំពុងកាន់ ${SAMPLE.dir > 0 ? 'BUY' : 'SELL'}` : 'Bot កំពុងរក entry';
+  $('st-sub').textContent = `Demo · ${s.volume} lot × ${s.legs} · សម្រាក ${s.skipFrom}:00–${s.skipTo}:00`;
+}
+
+// A price rail from the stop to the farthest target.
+function rail(t, px) {
+  const far = t.legs[t.legs.length - 1].tp;
+  const at = (x) => Math.max(0, Math.min(100, (x - t.stop) / (far - t.stop) * 100));
+  const marks = [['SL', t.stop, 'var(--down)'], ['Entry', t.entry, 'var(--blue-2)'], ...t.legs.map((l) => [`TP${l.k ?? l.leg}`, l.tp, 'var(--up)'])];
+  return `<div class="rail" style="--e:${at(t.entry).toFixed(1)}%">
+    ${marks.map(([k, v, c], i) => `<i class="mk ${i === marks.length - 1 ? 'last' : ''}" style="left:${at(v).toFixed(1)}%;--c:${c}"><span>${k}<b>${price(v)}</b></span></i>`).join('')}
+    ${px != null ? `<em class="here" style="left:${at(px).toFixed(1)}%">ឥឡូវ ${price(px)}</em>` : ''}
+  </div>`;
+}
+
+// ---- the lit card: the open trade, or what the bot waits for
+function renderTrade(hold) {
+  const el = $('trade');
+  if (hold) {
+    const t = SAMPLE;
+    const buy = t.dir > 0;
+    const usd = t.legs.reduce((a, l) => a + l.pnl, 0);
+    const risk = Math.abs(t.entry - t.stop);
+    el.className = `card lit trade connected ${buy ? 'buy' : ''}`;
+    el.innerHTML = `
+      <div class="eyebrow">Trade កំពុងបើក <span class="tag up"><i></i>កំពុងដើរ</span><span class="tag blue">គំរូ</span><span class="muted right">ចូលម៉ោង ${dm(t.time)} ${hm(t.time)}</span></div>
+      <div class="call"><div><h2>${buy ? 'BUY' : 'SELL'}</h2><p>${t.legs.length} position × ${s.volume} lot · Entry ${price(t.entry)}</p></div>
+        <div class="pl"><b class="${tone(usd)}">${money(usd)}</b><span class="tag ${usd >= 0 ? 'up' : 'down'}">${usd >= 0 ? '+' : '−'}${Math.abs(t.dir * (t.px - t.entry) / risk).toFixed(2)}R ឥឡូវ</span></div></div>
+      ${rail(t, t.px)}
+      <div class="legs">${t.legs.map((l) => `<div style="--c:var(--up)"><span><i></i>Position ${l.k} → TP${l.k}</span><b>${price(l.tp)}</b><em>${money(Math.abs(l.tp - l.entry) * s.volume * 100)} បើដល់</em></div>`).join('')}</div>
+      <div class="trade-foot">ដល់ ${s.beTriggerR}R bot រំកិល SL មក Entry + ${s.beLock}<button type="button" class="btn danger small right">ឈប់ ហើយបិទ position</button></div>`;
+    return;
+  }
+  const armed = n && n.level != null && !n.blocked;
+  const last = groups[0];
+  el.className = 'card lit trade wait connected';
+  el.innerHTML = `
+    <div class="eyebrow">Trade <span class="tag"><i></i>គ្មាន position បើក</span><span class="muted right">ទៀនចុងក្រោយ ${hm(n.time - MIN)}</span></div>
+    <div class="wait-big"><h2>${resting(NOW) ? `Bot សម្រាក ដល់ម៉ោង ${s.skipTo}:00` : armed ? `Bot ត្រៀមចូល ${n.two > 0 ? 'BUY' : 'SELL'}` : 'Bot កំពុងរង់ចាំ OB ថ្មី'}</h2>
+      <p>${armed ? `បើទៀនបន្ទាប់បំបែក ${price(n.level)} bot ចូលភ្លាម ជាមួយ SL ${price(n.stop)}។` : 'Bot មើលទៀន 1 នាទីនីមួយៗ។ ពេលមាន OB ដែលត្រូវគ្រប់លក្ខខណ្ឌនៅខាងស្តាំ វាចូល trade ដោយខ្លួនឯង ហើយ trade នឹងបង្ហាញនៅទីនេះ។'}</p></div>
+    <div class="next"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span>
+      <div><b>${n.level != null ? `OB ចុងក្រោយ៖ ${n.two > 0 ? 'BUY' : 'SELL'} ត្រង់ ${price(n.level)}` : 'មិនទាន់មាន OB លើទៀនចុងក្រោយ'}</b><span>${n.blocked ? `រំលង៖ ${SKIP[n.blocked] ?? n.blocked}` : armed ? 'ត្រូវគ្រប់លក្ខខណ្ឌ' : 'រង់ចាំទៀនបញ្ច្រាសពណ៌ 2 ជាប់គ្នា'}</span></div></div>
+    <div class="lastbox">
+      <div class="eyebrow">Trade ចុងក្រោយ <span class="side ${last.dir > 0 ? 'buy' : 'sell'}">${last.dir > 0 ? 'BUY' : 'SELL'}</span><span class="muted">${dm(last.time)} ${hm(last.time)} → ${hm(last.end)}</span><b class="right ${tone(last.usd)}" style="font:700 22px var(--display)">${money(last.usd)}</b></div>
+      ${rail(last)}
+      <div class="pills">${pills(last)}</div>
+    </div>`;
+}
+
+// ---- the checklist
+const SKIP = { trend15: 'ផ្ទុយ trend 15m', trend1h: 'ផ្ទុយ trend 1H', small: `តូចជាង SL ${s.minSl} លេខ`, big: `ធំជាង SL ${s.maxSl} លេខ`, sweep: 'នៅត្រង់កំពូល ឬបាតថ្មី', hours: 'ក្នុងម៉ោងសម្រាក', stoch: 'Stochastic មិនទាន់ងាក' };
+function renderChecks(hold) {
+  const rest = resting(NOW);
+  const armed = n.level != null && !n.blocked;
+  const rows = [];
+  rows.push([rest ? 'fail' : 'pass', 'ម៉ោង trade', `សម្រាក ${s.skipFrom}:00–${s.skipTo}:00`, rest ? 'កំពុងសម្រាក' : 'បើក']);
+  if (s.newsPause) rows.push([BOT.blocked === 'news' ? 'fail' : 'pass', 'ព័ត៌មានធំ', 'USD ក្រហម ±30 នាទី', BOT.blocked === 'news' ? 'ជិតព័ត៌មាន' : 'គ្មាន']);
+  if (s.trend15) rows.push([n.m15 ? 'pass' : 'wait', 'Trend 15m', 'តម្លៃធៀប EMA50 លើ 15m', `${word(n.m15)}`]);
+  if (s.trend1h) rows.push([n.h1 ? 'pass' : 'wait', 'Trend 1H', 'តម្លៃធៀប EMA50 លើ 1H', `${word(n.h1)}`]);
+  rows.push([armed ? 'pass' : n.level != null ? 'fail' : 'wait', 'OB លើ 1m', n.level != null ? `${n.two > 0 ? 'BUY' : 'SELL'} ${price(n.level)} · SL ${s.minSl}–${s.maxSl} លេខ` : 'ទៀនបញ្ច្រាសពណ៌ 2 ជាប់គ្នា', armed ? 'ត្រៀម' : n.level != null ? SKIP[n.blocked] : 'រង់ចាំ']);
+  rows.push([BOT.quote.spread <= s.maxSpread ? 'pass' : 'fail', 'Spread', `អតិបរមា $${s.maxSpread}`, `$${BOT.quote.spread.toFixed(2)}`]);
+  const agree = !(s.trend15 && s.trend1h) || n.m15 === n.h1;
+  const v = hold ? ['Bot កំពុងកាន់ trade', 'មិនចូលថ្មីទេ រហូតដល់ trade នេះបិទ'] : rest ? ['Bot សម្រាក', `ចាប់ផ្តើមវិញម៉ោង ${s.skipTo}:00`] : !agree ? ['Bot រង់ចាំ', 'Trend 15m និង 1H មិនស្របគ្នា'] : armed ? [`ចូល ${n.two > 0 ? 'BUY' : 'SELL'} ភ្លាម`, `បើទៀនបន្ទាប់បំបែក ${price(n.level)}`] : [`រង់ចាំ OB សម្រាប់ ${n.h1 > 0 ? 'BUY' : 'SELL'}`, 'Trend ស្របគ្នា'];
+  $('ck-time').textContent = `ទៀនចុងក្រោយ ${hm(n.time - MIN)}`;
+  $('steps').innerHTML = rows.map(([st, k, sub, val]) => `<div class="step ${st}"><i>${st === 'pass' ? '✓' : st === 'fail' ? '✕' : '…'}</i><div><b>${k}</b><span>${sub}</span></div><span class="v">${val}</span></div>`).join('');
+  $('verdict').innerHTML = `<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><div><b>${v[0]}</b><span>${v[1]}</span></div>`;
+}
+
+// ---- the entries, one day at a time
+const view = { range: 'week', all: false };
+function renderEntries() {
+  const from = view.range === 'today' ? Date.parse(`${keyOf(NOW)}T00:00:00Z`) - TZ : view.range === 'week' ? NOW - 7 * 86400000 : 0;
+  const list = groups.filter((g) => g.time >= from);
+  const sum = list.reduce((a, g) => a + g.usd, 0);
+  $('ent-sub').innerHTML = list.length ? `${list.length} entry · <span class="${tone(sum)}">${money(sum)}</span> · ទាញពីគណនី Exness` : 'ទាញពីគណនី Exness';
+  if (!list.length) {
+    $('ent').innerHTML = '<p class="muted" style="padding:30px 0;text-align:center">មិនទាន់មាន trade បិទក្នុងរយៈពេលនេះទេ</p>';
+    return;
+  }
+  const shown = view.all ? list : list.slice(0, 8);
+  let html = '';
+  let day = null;
+  for (const g of shown) {
+    const k = keyOf(g.time);
+    if (k !== day) {
+      day = k;
+      const same = list.filter((x) => keyOf(x.time) === k);
+      const d = new Date(`${k}T00:00:00Z`);
+      const net = same.reduce((a, x) => a + x.usd, 0);
+      html += `<div class="day">${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} <span>${same.length} entry</span><b class="${tone(net)}">${money(net)}</b></div>`;
+    }
+    html += `<div class="row"><time>${hm(g.time)}</time><span class="side ${g.dir > 0 ? 'buy' : 'sell'}">${g.dir > 0 ? 'BUY' : 'SELL'}</span><span class="at">${price(g.entry)}</span><span class="pills">${pills(g)}</span><b class="sum ${tone(g.usd)}">${money(g.usd)}</b></div>`;
+  }
+  if (list.length > shown.length) html += `<button type="button" class="btn ghost small more" data-more="1">បង្ហាញ ${list.length - shown.length} entry ទៀត</button>`;
+  $('ent').innerHTML = html;
+}
+
+// ---- the results
+(function results() {
+  const rate = wins / groups.length;
+  const circ = 2 * Math.PI * 44;
+  const big = Math.max(...groups.map((g) => Math.abs(g.usd)), 1);
+  const ref = BOT.reference;
+  $('res').innerHTML = `
+    <div class="eyebrow">លទ្ធផលលើគណនី Demo</div>
+    <div class="win"><div class="ring"><svg viewBox="0 0 104 104" aria-hidden="true"><circle class="t" cx="52" cy="52" r="44"/><circle class="p" cx="52" cy="52" r="44" stroke-dasharray="${(circ * rate).toFixed(1)} ${circ.toFixed(1)}"/></svg><div><b>${Math.round(rate * 100)}%</b><span>entry ឈ្នះ</span></div></div>
+      <div><b class="big ${tone(total)}">${money(total)}</b><span class="s">${groups.length} entry · ${BOT.trades.filter((t) => t.mode === 'demo').length} position</span></div></div>
+    <div class="bars" aria-hidden="true">${groups.slice().reverse().map((g) => `<i class="${g.usd >= 0 ? '' : 'l'}" style="--h:${Math.max(4, Math.abs(g.usd) / big * 50).toFixed(0)}%"></i>`).join('')}</div>
+    <div class="bars-cap"><span>entry ដំបូង</span><span>ថ្មីបំផុត</span></div>
+    <div style="margin-top:auto"><div class="kv"><span>ថ្ងៃនេះ</span><b class="${BOT.today.n ? tone(BOT.today.usd) : ''}">${BOT.today.n ? money(BOT.today.usd) : 'មិនទាន់មាន'}</b></div>
+      <div class="kv"><span>ឈ្នះ · ចាញ់</span><b>${wins} · ${groups.length - wins}</b></div>
+      <div class="kv"><span>មធ្យមក្នុងមួយ entry</span><b class="${tone(total / groups.length)}">${money(total / groups.length)}</b></div>
+      <div class="kv"><span>Entry ល្អបំផុត</span><b class="pos">${money(Math.max(...groups.map((g) => g.usd)))}</b></div>
+      <div class="kv"><span>Entry អាក្រក់បំផុត</span><b class="neg">${money(Math.min(...groups.map((g) => g.usd)))}</b></div>
+      ${ref ? `<div class="kv"><span>Backtest ${ref.days} ថ្ងៃ</span><b>${ref.all.n} · ${Math.round(ref.all.win * 100)}% · <span class="${tone(ref.all.usd)}">${money(ref.all.usd)}</span></b></div>` : ''}</div>`;
+  $('ref').textContent = ref ? `${ref.all.n} trade · ${money(ref.all.usd)}` : '—';
+})();
+
+// ---- the settings
+$('tiles').innerHTML = [['Take Profit', s.tpUsd > 0 ? `${s.tpUsd} លេខ` : s.legs === 3 ? '1R · 2R · 3R' : '3R'], ['SL តូចបំផុត', `${s.minSl} លេខ`], ['SL ធំបំផុត', `${s.maxSl} លេខ`], ['រំកិល SL ពេលដល់', `${s.beTriggerR}R → +${s.beLock}`], ['មិនចូលពីម៉ោង', `${s.skipFrom}:00–${s.skipTo}:00`], ['Lot', `${s.volume} × ${s.legs}`]]
+  .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+$('sws').innerHTML = [['តាម trend 15m', 'ចូលតែទិសដូច trend លើ chart 15m', s.trend15], ['តាម trend 1H', 'ចូលតែទិសដូច trend លើ chart 1H', s.trend1h], ['រំលង OB ត្រង់កំពូល ឬបាតថ្មី', 'នៅត្រង់ high ឬ low ថ្មីនៃ 20 ទៀន', s.noSweep], ['ឈប់ជុំវិញព័ត៌មានធំ', '30 នាទីមុន និងក្រោយព័ត៌មាន USD ក្រហម', s.newsPause], ['ចូល 3 position', 'បិទម្តងមួយត្រង់ TP1, TP2 និង TP3', s.legs === 3], ['Stochastic', 'ចូលតែពេលវាងាកចេញពី zone', s.stoch]]
+  .map(([k, sub, on]) => `<div class="sw"><div><b>${k}</b><span>${sub}</span></div><button type="button" role="switch" aria-checked="${Boolean(on)}" aria-label="${k}"></button></div>`).join('');
+$('log-n').textContent = BOT.logCount;
+
+function render() {
+  const hold = $('page').dataset.state === 'hold';
+  renderBar(hold);
+  renderTrade(hold);
+  renderChecks(hold);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.stateBtn) {
+    $('page').dataset.state = d.stateBtn;
+    for (const x of document.querySelectorAll('.demo [data-state-btn]')) x.setAttribute('aria-pressed', String(x.dataset.stateBtn === d.stateBtn));
+    render();
+  } else if (d.range) {
+    view.range = d.range;
+    view.all = false;
+    for (const x of b.parentElement.children) x.setAttribute('aria-pressed', String(x === b));
+    renderEntries();
+  } else if (d.more) {
+    view.all = true;
+    renderEntries();
+  } else if (b.getAttribute('role') === 'switch') b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
+});
+const want = location.hash.slice(1);
+if (['off', 'on', 'hold'].includes(want)) {
+  $('page').dataset.state = want;
+  for (const x of document.querySelectorAll('.demo [data-state-btn]')) x.setAttribute('aria-pressed', String(x.dataset.stateBtn === want));
+}
+render();
+renderEntries();
+</script>
+</body></html>

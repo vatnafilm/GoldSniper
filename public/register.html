@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#E9ECEE">
+<title>GoldSniper · ចុះឈ្មោះ</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/join.css?v=20261204p">
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<header class="top">
+  <a class="brand" href="/login"><span class="logo"></span>GoldSniper</a>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="km">ខ្មែរ</button><button type="button" data-lang="en">EN</button></div>
+</header>
+<main class="wrap">
+  <ol class="steps">
+    <li class="on"><b id="s1"></b><span id="s1s"></span></li>
+    <li><b id="s2"></b><span id="s2s"></span></li>
+    <li><b id="s3"></b><span id="s3s"></span></li>
+  </ol>
+  <div class="row">
+    <form class="card big" id="form" novalidate>
+      <h1 id="title"></h1>
+      <p class="s"><span id="have"></span> <a href="/login" id="signin"></a></p>
+      <div class="f">
+        <div><label for="name" id="l-name"></label><input id="name" autocomplete="name" maxlength="80"></div>
+        <div><label for="phone" id="l-phone"></label><input id="phone" autocomplete="tel" maxlength="60"></div>
+        <div class="full"><label for="email">Email</label><input id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200"></div>
+        <div><label for="pw" id="l-pw"></label><input id="pw" type="password" autocomplete="new-password" minlength="8"></div>
+        <div><label for="pw2" id="l-pw2"></label><input id="pw2" type="password" autocomplete="new-password"></div>
+        <div class="full"><label for="exness" id="l-ex"></label><input id="exness" inputmode="numeric" maxlength="20" placeholder="27000xxxxxx"></div>
+      </div>
+      <p class="note" id="ex-note"></p>
+      <label class="agree"><input type="checkbox" id="agree"><span id="agree-t"></span></label>
+      <p class="err" id="err" role="alert" hidden></p>
+      <div class="acts"><button type="submit" class="btn" id="go"></button></div>
+    </form>
+    <section class="card">
+      <h2 id="get"></h2>
+      <p class="s" id="get-s"></p>
+      <ul class="ul" id="list"></ul>
+      <p class="note" id="risk"></p>
+    </section>
+  </div>
+</main>
+<script>
+  const T = {
+    km: {
+      page: 'ចុះឈ្មោះ', s1: '1 · ចុះឈ្មោះ', s1s: 'Email និង Password', s2: '2 · បង់ប្រាក់', s2s: 'ស្កេន QR · ផ្ញើរូបវិក្កយបត្រ', s3: '3 · រង់ចាំ Admin approve', s3s: 'ប្រហែល 1–12 ម៉ោង',
+      title: 'បង្កើតគណនី', have: 'មានគណនីហើយ?', signin: 'ចូលទីនេះ', name: 'ឈ្មោះ', phone: 'លេខទូរស័ព្ទ ឬ Telegram', pw: 'Password (យ៉ាងតិច 8 តួ)', pw2: 'បញ្ជាក់ Password',
+      ex: 'លេខគណនី Exness (សម្រាប់ Auto bot · ត្រូវបើកតាម link របស់យើង)', exNote: 'គណនី Exness ដែលមិននៅក្រោម link GoldSniper ប្រើ Auto bot មិនបាន។ មិនទាន់មាន? អាចដាក់ពេលក្រោយបាន។',
+      agree: 'ខ្ញុំយល់ព្រមលក្ខខណ្ឌ និងដឹងថា trade មាសមានហានិភ័យខ្ពស់', go: 'បន្ត → បង់ប្រាក់', busy: 'កំពុងរក្សាទុក…',
+      get: 'អ្វីដែលអ្នកទទួលបាន', getS: 'កញ្ចប់តែមួយ · ទទួលបានគ្រប់មុខងារ',
+      list: ['Signal មាស BUY/SELL តាម Telegram និងលើ website', 'Terminal · Chart វិភាគ ដូច TradingView + Indicator', 'Delta · Footprint មើលអ្នកទិញ / អ្នកលក់', 'Auto bot ដាក់ Exness key ផ្ទាល់ខ្លួន · ការកំណត់ផ្ទាល់ខ្លួន', 'NEWS · AI វិភាគព័ត៌មានធំៗ'],
+      risk: 'Trade មាសមានហានិភ័យខ្ពស់ · Signal មិនធានាចំណេញ · មិនមែនជាដំបូន្មានហិរញ្ញវត្ថុ',
+      no_name: 'សូមបញ្ចូលឈ្មោះ។', bad_email: 'Email មិនត្រឹមត្រូវ។', weak_password: 'Password ត្រូវមានយ៉ាងតិច 8 តួ។', mismatch: 'Password ទាំងពីរមិនដូចគ្នា។',
+      bad_exness: 'លេខគណនី Exness ត្រូវជាលេខ។', email_taken: 'Email នេះបានចុះឈ្មោះរួចហើយ។ សូមចូលវិញ។', too_many: 'ចុះឈ្មោះច្រើនពេក។ សូមសាកម្តងទៀតក្រោយ 1 ម៉ោង។',
+      agree_first: 'សូមធីក យល់ព្រមលក្ខខណ្ឌ។', network: 'ភ្ជាប់ server មិនបាន។ សូមសាកម្តងទៀត។', other: 'មានបញ្ហា។ សូមសាកម្តងទៀត។',
+    },
+    en: {
+      page: 'Sign up', s1: '1 · Sign up', s1s: 'Email and password', s2: '2 · Pay', s2s: 'Scan the QR · send the receipt', s3: '3 · Admin approval', s3s: 'About 1–12 hours',
+      title: 'Create an account', have: 'Already have one?', signin: 'Sign in here', name: 'Name', phone: 'Phone or Telegram', pw: 'Password (8+ characters)', pw2: 'Confirm password',
+      ex: 'Exness account number (for the Auto bot · must be opened through our link)', exNote: 'Exness accounts not under the GoldSniper link cannot use the Auto bot. No account yet? You can add it later.',
+      agree: 'I agree to the terms and understand gold trading is high risk', go: 'Continue → Pay', busy: 'Saving…',
+      get: 'What you get', getS: 'One plan · every feature included',
+      list: ['Gold BUY/SELL signals on Telegram and the website', 'Terminal · a TradingView-style chart + indicators', 'Delta · Footprint: buyers vs sellers', 'Auto bot with your own Exness key and settings', 'NEWS · AI analysis of big releases'],
+      risk: 'Gold trading is high risk · signals do not promise profit · not financial advice',
+      no_name: 'Enter your name.', bad_email: 'That email is not valid.', weak_password: 'The password needs at least 8 characters.', mismatch: 'The two passwords are not the same.',
+      bad_exness: 'The Exness account must be a number.', email_taken: 'This email is already signed up. Sign in instead.', too_many: 'Too many sign-ups. Try again in an hour.',
+      agree_first: 'Tick the box to agree to the terms.', network: 'The server could not be reached. Try again.', other: 'Something went wrong. Try again.',
+    },
+  };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let lang = (() => { try { return JSON.parse(localStorage.getItem('gs.lang')) === 'en' ? 'en' : 'km'; } catch { return 'km'; } })();
+  const st = { error: null, busy: false };
+  function render() {
+    const t = T[lang];
+    document.documentElement.lang = lang;
+    document.title = `GoldSniper · ${t.page}`;
+    for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    for (const k of ['s1', 's1s', 's2', 's2s', 's3', 's3s', 'title', 'have', 'signin']) $(k).textContent = t[k];
+    $('l-name').textContent = t.name; $('l-phone').textContent = t.phone; $('l-pw').textContent = t.pw; $('l-pw2').textContent = t.pw2; $('l-ex').textContent = t.ex;
+    $('ex-note').textContent = t.exNote; $('agree-t').textContent = t.agree; $('go').textContent = st.busy ? t.busy : t.go; $('go').disabled = st.busy;
+    $('get').textContent = t.get; $('get-s').textContent = t.getS; $('risk').textContent = t.risk;
+    $('list').innerHTML = t.list.map((x) => `<li>${esc(x)}</li>`).join('');
+    $('err').hidden = !st.error; $('err').textContent = st.error ? t[st.error] || t.other : '';
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lang]');
+    if (!b) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem('gs.lang', JSON.stringify(lang)); } catch { /* private window */ }
+    render();
+  });
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (st.busy) return;
+    const v = (id) => $(id).value.trim();
+    st.error = !v('name') ? 'no_name' : !/^\S+@\S+\.\S+$/.test(v('email')) ? 'bad_email' : $('pw').value.length < 8 ? 'weak_password'
+      : $('pw').value !== $('pw2').value ? 'mismatch' : v('exness') && !/^\d{3,20}$/.test(v('exness')) ? 'bad_exness' : !$('agree').checked ? 'agree_first' : null;
+    if (st.error) return render();
+    st.busy = true;
+    render();
+    try {
+      const res = await fetch('/api/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: v('name'), phone: v('phone'), email: v('email'), password: $('pw').value, exnessId: v('exness') }) });
+      if (res.ok) return location.replace('/pay');
+      const body = await res.json().catch(() => ({}));
+      st.error = body.error || 'other';
+    } catch {
+      st.error = 'network';
+    }
+    st.busy = false;
+    render();
+  });
+  render();
+</script>
+</body>
+</html>

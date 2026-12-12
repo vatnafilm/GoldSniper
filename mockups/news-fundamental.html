@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="km"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEWS · Fundamental analysis mockup</title>
+<style>
+:root{--bg:#F2F3F5;--card:#fff;--line:#E3E5E8;--well:#F6F7F8;--ink:#111316;--ink2:#23272E;--mut:#5B616C;--lime:#D6F84C;--lime-ink:#1C2200;--up:#1E8E3E;--up-bg:#E6F5EA;--dn:#D93036;--dn-bg:#FCE9EA;--amb:#B45309;--amb-bg:#FDF1E3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,'Kantumruy Pro','Noto Sans Khmer',system-ui,sans-serif;padding:24px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:16px}
+.note{font-size:13px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 24px;display:grid;gap:18px;min-width:0}
+.h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.h b{font-size:19px}.h span{font-size:13px;color:var(--mut)}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;background:var(--well);border:1px solid var(--line)}
+
+/* 1 hero */
+.hero{background:#111316;color:#fff;border-color:#111316}
+.hero .h span{color:#A9AEB7}
+.hero-g{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center}
+.big{font-size:38px;font-weight:800;color:var(--lime);letter-spacing:-.5px;line-height:1.15}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px;max-width:380px}.scale i{height:9px;border-radius:9px;background:#2A2D33}.scale i.on{background:var(--lime);box-shadow:0 0 12px rgba(214,248,76,.5)}
+.scl{display:flex;justify-content:space-between;max-width:380px;font-size:12px;color:#A9AEB7;margin-top:4px}
+.pic{font-size:15.5px;line-height:1.75;color:#E6E8EB;margin:12px 0 0}
+.k3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.k3 div{background:#1C1F24;border:1px solid #2A2D33;border-radius:14px;padding:12px 14px}
+.k3 span{display:block;font-size:12.5px;color:#A9AEB7}.k3 b{display:block;font-size:18px;margin-top:2px}.k3 em{display:block;font-style:normal;font-size:13px;color:#C9CDD3;margin-top:4px;line-height:1.5}
+.lime{color:var(--lime)}.gr{color:#4ADE80}.rd{color:#FF6B6E}.am{color:#FBBF24}
+
+/* 2 releases */
+.rel{display:grid;gap:10px}
+.rrow{display:grid;grid-template-columns:minmax(0,1.3fr) 210px minmax(0,1.2fr) 230px;gap:16px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--well)}
+.rt b{display:block;font-size:16px}.rt span{font-size:12.5px;color:var(--mut)}
+.num{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.num div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 4px}.num span{display:block;font-size:11.5px;color:var(--mut)}.num b{font-size:16px}
+.verdict{font-size:14px;line-height:1.6;color:var(--ink2)}
+.verdict .tag{margin-bottom:6px}
+.tag.up{background:var(--up-bg);border-color:#BFE6C8;color:var(--up)}.tag.dn{background:var(--dn-bg);border-color:#F5C2C5;color:var(--dn)}.tag.am{background:var(--amb-bg);border-color:#F6D7AE;color:var(--amb)}
+.moves{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.moves div{border-radius:10px;padding:6px 4px;background:var(--up-bg)}
+.moves span{display:block;font-size:11.5px;color:var(--mut)}.moves b{font-size:16px;color:var(--up)}
+.sumline{font-size:14.5px;color:var(--ink2);background:var(--well);border-radius:12px;padding:10px 14px;border-left:4px solid var(--lime)}
+
+/* 3 scenarios */
+.sc-g{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sc{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.sc-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--well);border-bottom:1px solid var(--line)}
+.sc-h b{font-size:16px}.sc-h span{font-size:13px;color:var(--mut)}
+.sr{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line)}
+.sr:last-child{border-bottom:0}
+.sr p{margin:0;font-size:14.5px;line-height:1.55}.sr p em{display:block;font-style:normal;font-size:13px;color:var(--mut);margin-top:2px}
+.go{text-align:center;border-radius:12px;padding:8px 4px;font-weight:800;font-size:15px}
+.go small{display:block;font-weight:600;font-size:11.5px}
+.go.up{background:var(--up-bg);color:var(--up)}.go.dn{background:var(--dn-bg);color:var(--dn)}
+
+/* 4 order flow ladder */
+.of-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px}
+.ladder{display:grid;gap:4px}
+.lv{display:grid;grid-template-columns:118px minmax(0,1fr) 140px;gap:10px;align-items:center;font-size:14px;padding:6px 10px;border-radius:10px}
+.lv b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lv .bar{height:8px;border-radius:9px}
+.lv.r{background:#FDF3F3}.lv.r .bar{background:#F6B3B5}.lv.r em{color:var(--dn)}
+.lv.s{background:#F1F9F3}.lv.s .bar{background:#A7E3B4}.lv.s em{color:var(--up)}
+.lv em{font-style:normal;font-size:12.5px;font-weight:600;text-align:right}
+.lv.now{background:#111316;color:#fff;padding:9px 10px}.lv.now .bar{background:var(--lime)}.lv.now em{color:var(--lime)}
+.of-txt{display:grid;gap:12px;align-content:start}
+.press{display:grid;gap:6px}
+.press .pb{display:flex;height:14px;border-radius:9px;overflow:hidden}.press .pb i{display:block}
+.press .pl{display:flex;justify-content:space-between;font-size:13px}
+.pts{margin:0;padding-left:18px;font-size:14.5px;line-height:1.8;color:var(--ink2)}
+.risk{display:flex;gap:12px;align-items:flex-start;background:var(--amb-bg);border:1px solid #F6D7AE;border-radius:14px;padding:12px 16px;font-size:14.5px;color:#7A3E06}
+.risk b{white-space:nowrap}
+
+.lbl{font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--mut);text-transform:uppercase}
+@media (max-width:900px){
+  .hero-g,.sc-g,.of-g{grid-template-columns:minmax(0,1fr)}
+  .rrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .rrow .verdict{grid-column:1/-1;order:3}
+}
+@media (max-width:560px){
+  .card{padding:18px 16px}
+  .big{font-size:30px}
+  .k3{grid-template-columns:minmax(0,1fr)}
+  .rrow{grid-template-columns:minmax(0,1fr)}
+  .lv{grid-template-columns:104px minmax(0,1fr) 104px;font-size:13.5px}
+}
+
+/* top row: summary + countdown */
+.top{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+.top .hero-g{grid-template-columns:minmax(0,1fr)}
+.cd3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cd3 div{background:var(--lime);border:1px solid #C8EA3A;border-radius:14px;text-align:center;padding:10px 0}
+.cd3 b{display:block;font-size:34px;font-weight:800;color:var(--lime-ink);font-variant-numeric:tabular-nums;line-height:1.1}
+.cd3 span{font-size:12.5px;color:#3D4A0A}
+.fpa{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fpa div{background:var(--well);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.fpa span{display:block;font-size:12.5px;color:var(--mut)}.fpa b{font-size:20px}
+.nt{font-size:23px;font-weight:800;line-height:1.25}.nt small{display:block;font-size:13.5px;font-weight:500;color:var(--mut);margin-top:4px}
+.also{font-size:13.5px;color:var(--mut)}
+.chip{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:999px;background:#111316;color:var(--lime);font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.sc-h{flex-wrap:wrap;gap:4px 10px}
+/* calendar */
+.cal{display:grid}
+.cr{display:grid;grid-template-columns:120px minmax(0,1fr) 80px 80px 150px;gap:12px;align-items:center;padding:11px 12px;border-bottom:1px solid var(--line);font-size:14.5px}
+.cr.hd{font-size:12.5px;color:var(--mut);font-weight:700;padding-top:0}
+.cr.next{background:color-mix(in srgb,var(--lime) 28%,transparent);border-radius:12px;border-bottom-color:transparent}
+.cr .when b{display:block}.cr .when span{font-size:12.5px;color:var(--mut)}
+.cr .left{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.cr .left small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:9px;background:var(--dn);margin-right:8px;vertical-align:middle}
+@media (max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){
+  .cd3 b{font-size:28px}
+  .cr{grid-template-columns:minmax(0,1fr) 104px;row-gap:2px}
+  .cr .when{grid-column:1/-1}
+  .cr .f,.cr .pv{display:none}
+  .cr.hd{display:none}
+}
+
+/* plain-Khmer explanations (owner: "I can't understand the news names") */
+.km{display:block;font-size:13.5px;font-weight:600;color:var(--ink2);margin-top:2px}
+.why{display:block;font-size:13px;color:var(--mut);line-height:1.5;margin-top:2px}
+.rule{display:inline-flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.rule i{font-style:normal;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.rule .u{background:var(--up-bg);color:var(--up)}.rule .d{background:var(--dn-bg);color:var(--dn)}
+.cr{align-items:start}
+.cr .t b{font-size:15px}
+.gl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.gl div{background:var(--well);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.55}
+.gl b{display:block;font-size:14px}
+.nt .km{font-size:15px;color:var(--ink2);margin-top:6px}
+@media (max-width:900px){.gl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.gl{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<div class="wrap">
+<div class="note">Mockup · ទំព័រ NEWS · កាត "ការវិភាគ Fundamental" ថ្មី (ពណ៌ Light ម៉ូដ B) · អត្ថបទយកពីការវិភាគ ChatGPT ថ្ងៃនេះ</div>
+
+<!-- 1. HERO + COUNTDOWN -->
+<div class="top">
+<section class="card hero">
+  <div class="h"><b>ការវិភាគ Fundamental · ព័ត៌មានចុងក្រោយ និងផលលើមាស</b><span>ពុ 9 ធ្នូ · 17:30 · AI វិភាគ</span></div>
+  <div class="hero-g">
+    <div>
+      <div class="big">Neutral to Bullish</div>
+      <div class="scale"><i></i><i></i><i></i><i class="on"></i><i></i></div>
+      <div class="scl"><span>Bearish</span><span>Neutral</span><span>Bullish</span></div>
+      <p class="pic">NFP ខ្សោយខ្លាំង និងប្រាក់ឈ្នួលត្រជាក់ ជួយមាស។ តែ Fed យប់នេះ និង CPI ស្អែក ជាហានិភ័យធំ ដូច្នេះមិនទាន់ Bullish ស្អាតទេ។</p>
+    </div>
+    <div class="k3">
+      <div><span>រយៈខ្លី · 1–3 ថ្ងៃ</span><b class="gr">▲ Neutral to Bullish</b><em>NFP នៅជួយ តែមាន Ask walls 3,790–3,800</em></div>
+      <div><span>រយៈមធ្យម · 1–4 សប្តាហ៍</span><b>◆ Neutral</b><em>រង់ចាំ Fed និង CPI បញ្ជាក់ទិស</em></div>
+      <div><span>ភាពមិនច្បាស់លាស់</span><b class="am">High</b><em>Fed និង CPI ក្នុង 20 ម៉ោង</em></div>
+    </div>
+  </div>
+</section>
+<section class="card">
+  <div class="h"><span>ព័ត៌មានបន្ទាប់ · USD · ឥទ្ធិពលខ្លាំង</span><span class="tag">តែទិស · គ្មាន SL/TP</span></div>
+  <div class="nt">🏦 Federal Funds Rate<small>ព្រ 10 ធ្នូ · 02:00 ម៉ោងកម្ពុជា</small><span class="km">អត្រាការប្រាក់របស់ធនាគារកណ្តាលអាមេរិក (Fed)</span><span class="why">Fed តំឡើងការប្រាក់ → ប្រាក់ដុល្លារខ្លាំង → មាសច្រើនតែធ្លាក់</span><span class="rule"><i class="d">ខ្ពស់ជាងព្យាករណ៍ → ▼ មាស</i><i class="u">ទាបជាងព្យាករណ៍ → ▲ មាស</i></span></div>
+  <div class="cd3" data-cd="1796842800000"><div><b class="hh">08</b><span>ម៉ោង</span></div><div><b class="mm">12</b><span>នាទី</span></div><div><b class="ss">30</b><span>វិនាទី</span></div></div>
+  <div class="fpa"><div><span>ព្យាករណ៍</span><b>4.25%</b></div><div><span>លើកមុន</span><b>4.00%</b></div><div><span>លទ្ធផល</span><b>—</b></div></div>
+  <div class="also">ចេញជាមួយ៖ FOMC Statement · Economic Projections · សន្និសីទ 02:30<br>AI ផ្តល់ BUY ឬ SELL មុន 5 នាទី</div>
+</section>
+</div>
+
+<!-- 2. RELEASES -->
+<section class="card">
+  <div class="h"><b>① ព័ត៌មានដែលទើបចេញ</b><span>សុក្រ 4 ធ្នូ · 20:30 · USD · ឥទ្ធិពលខ្លាំង</span></div>
+  <div class="rel">
+    <div class="rrow">
+      <div class="rt"><b>Non-Farm Payrolls</b><span class="km">ចំនួនការងារថ្មីក្នុង 1 ខែ</span><span class="why">ការងារច្រើន = សេដ្ឋកិច្ចខ្លាំង → USD ខ្លាំង</span><span class="rule"><i class="u">ទាប → ▲ មាស</i><i class="d">ខ្ពស់ → ▼ មាស</i></span></div>
+      <div class="num"><div><span>លទ្ធផល</span><b class="rd">−6K</b></div><div><span>ព្យាករណ៍</span><b>92K</b></div><div><span>លើកមុន</span><b>165K</b></div></div>
+      <div class="verdict"><span class="tag up">▲ ល្អសម្រាប់មាស</span><br>ការងារខ្សោយខ្លាំង → USD រងសម្ពាធ</div>
+      <div class="moves"><div><span>1 នាទី</span><b>+$52</b></div><div><span>15 នាទី</span><b>+$71</b></div><div><span>1 ម៉ោង</span><b>+$77</b></div></div>
+    </div>
+    <div class="rrow">
+      <div class="rt"><b>Average Hourly Earnings</b><span class="km">ប្រាក់ឈ្នួលក្នុង 1 ម៉ោង · ធៀបខែមុន</span><span class="why">ប្រាក់ឈ្នួលឡើងខ្លាំង = អតិផរណាអាចឡើង</span><span class="rule"><i class="u">ទាប → ▲ មាស</i><i class="d">ខ្ពស់ → ▼ មាស</i></span></div>
+      <div class="num"><div><span>លទ្ធផល</span><b class="rd">0.2%</b></div><div><span>ព្យាករណ៍</span><b>0.3%</b></div><div><span>លើកមុន</span><b>0.4%</b></div></div>
+      <div class="verdict"><span class="tag up">▲ ល្អសម្រាប់មាស</span><br>ប្រាក់ឈ្នួលត្រជាក់ → Fed មិនចាំបាច់តឹងខ្លាំង</div>
+      <div class="moves"><div><span>1 នាទី</span><b>+$52</b></div><div><span>15 នាទី</span><b>+$71</b></div><div><span>1 ម៉ោង</span><b>+$77</b></div></div>
+    </div>
+    <div class="rrow">
+      <div class="rt"><b>Unemployment Rate</b><span class="km">% មនុស្សគ្មានការងារធ្វើ</span><span class="why">គ្មានការងារច្រើន = សេដ្ឋកិច្ចខ្សោយ</span><span class="rule"><i class="u">ខ្ពស់ → ▲ មាស</i><i class="d">ទាប → ▼ មាស</i></span></div>
+      <div class="num"><div><span>លទ្ធផល</span><b class="gr" style="color:var(--up)">4.0%</b></div><div><span>ព្យាករណ៍</span><b>4.1%</b></div><div><span>លើកមុន</span><b>4.1%</b></div></div>
+      <div class="verdict"><span class="tag dn">▼ អាក្រក់សម្រាប់មាស (តិច)</span><br>ល្អជាងរំពឹង តែមិនខ្លាំងជាង NFP</div>
+      <div class="moves"><div><span>1 នាទី</span><b>+$52</b></div><div><span>15 នាទី</span><b>+$71</b></div><div><span>1 ម៉ោង</span><b>+$77</b></div></div>
+    </div>
+  </div>
+  <div class="sumline"><b>សង្ខេប៖</b> ទីផ្សារមើលតែ NFP។ មាសឡើងខ្លាំង ហើយបន្តឡើងដល់ 1 ម៉ោង មានន័យថាមានអ្នកទិញពិត មិនមែនរត់មួយភ្លែតទេ។</div>
+</section>
+
+<section class="card">
+  <div class="h"><b>ℹ️ ពាក្យដែលគួរដឹង</b><span>ពន្យល់ខ្លីៗ</span></div>
+  <div class="gl">
+    <div><b>ព្យាករណ៍ (Forecast)</b>លេខដែលអ្នកជំនាញរំពឹងទុក មុនព័ត៌មានចេញ</div>
+    <div><b>លទ្ធផល (Actual)</b>លេខដែលចេញពិត។ ខុសពីព្យាករណ៍ច្រើន = មាសរត់ខ្លាំង</div>
+    <div><b>m/m · y/y</b>m/m = ធៀបនឹងខែមុន · y/y = ធៀបនឹងឆ្នាំមុន</div>
+    <div><b>Hawkish · Dovish</b>Hawkish = Fed តឹង (▼ មាស) · Dovish = Fed ទន់ (▲ មាស)</div>
+  </div>
+</section>
+
+<!-- 3. SCENARIOS -->
+<section class="card">
+  <div class="h"><b>② ព័ត៌មានបន្ទាប់ · បើ… មាសទំនងជា…</b><span>សូមកំណត់ SL ខ្លួនឯង</span></div>
+  <div class="sc-g">
+    <div class="sc">
+      <div class="sc-h"><b>🏦 Fed · ការប្រាក់</b><span>ព្រ 10 ធ្នូ · 02:00 · ព្យាករណ៍ 4.25% (មុន 4.00%)</span><span class="chip" data-left="1796842800000">ក្នុង 8:12:30</span></div>
+      <div class="sr"><p>Fed និយាយ <b>hawkish</b> (តឹង)<em>ការប្រាក់ខ្ពស់នៅចាំបាច់ → USD ឡើង</em></p><div class="go dn">▼ ចុះ</div></div>
+      <div class="sr"><p>Fed និយាយ <b>dovish</b> (ទន់)<em>ទទួលស្គាល់ការងារខ្សោយ ឈប់តឹង</em></p><div class="go up">▲ ឡើង</div></div>
+      <div class="sr"><p>និយាយ <b>ច្រឡំ</b> គ្មានទិសថ្មី<em>អាចមានការលក់យកចំណេញ ក្រោយឡើងខ្លាំង</em></p><div class="go dn">▼ ចុះ<small>បន្តិច</small></div></div>
+    </div>
+    <div class="sc">
+      <div class="sc-h"><b>📈 CPI · អតិផរណា</b><span>ព្រ 10 ធ្នូ · 20:30 · Core m/m 0.2% · y/y 3.7%</span><span class="chip" data-left="1796909400000">ក្នុង 8:12:30</span></div>
+      <div class="sr"><p>Core m/m <b>លើស 0.2%</b> ឬ y/y <b>លើស 3.7%</b><em>អតិផរណាក្តៅ → Fed ត្រូវតឹងបន្ត</em></p><div class="go dn">▼ ចុះ</div></div>
+      <div class="sr"><p>Core m/m <b>ក្រោម 0.2%</b><em>អតិផរណាថយ → USD ខ្សោយ</em></p><div class="go up">▲ ឡើង</div></div>
+      <div class="sr"><p>ចេញ <b>ដូចការព្យាករណ៍</b><em>គ្មានកម្លាំងថ្មី → សម្រាក ឬ retest Support</em></p><div class="go dn">▼ ចុះ<small>បន្តិច</small></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="h"><b>📅 ប្រតិទិនព័ត៌មាន · ម៉ោងរាប់ថយក្រោយ</b><span>USD · ឥទ្ធិពលខ្លាំង · ម៉ោងកម្ពុជា</span></div>
+  <div class="cal">
+    <div class="cr hd"><span>ថ្ងៃ · ម៉ោង</span><span>ព័ត៌មាន</span><span>ព្យាករណ៍</span><span>លើកមុន</span><span style="text-align:right">នៅសល់</span></div>
+    <div class="cr next"><div class="when"><b>02:00</b><span>ព្រ 10 ធ្នូ</span></div><div class="t"><span class="dot"></span><b>Federal Funds Rate</b><span class="km">អត្រាការប្រាក់របស់ធនាគារកណ្តាលអាមេរិក (Fed)</span><span class="why">Fed តំឡើងការប្រាក់ → ប្រាក់ដុល្លារខ្លាំង → មាសច្រើនតែធ្លាក់</span><span class="rule"><i class="d">ខ្ពស់ជាងព្យាករណ៍ → ▼ មាស</i><i class="u">ទាបជាងព្យាករណ៍ → ▲ មាស</i></span></div><div class="f">4.25%</div><div class="pv">4.00%</div><div class="left" data-left="1796842800000">8:12:30<small>ម៉ោង:នាទី:វិនាទី</small></div></div>
+    <div class="cr next"><div class="when"><b>02:00</b><span>ព្រ 10 ធ្នូ</span></div><div class="t"><span class="dot"></span><b>FOMC Statement</b><span class="km">សេចក្តីថ្លែងការណ៍របស់ Fed</span><span class="why">ប្រាប់ថា Fed នឹងតំឡើង ឬបន្ថយការប្រាក់បន្តទៀតឬអត់</span><span class="rule"><i class="d">តឹង (hawkish) → ▼ មាស</i><i class="u">ទន់ (dovish) → ▲ មាស</i></span></div><div class="f">—</div><div class="pv">—</div><div class="left" data-left="1796842800000">8:12:30<small>ម៉ោង:នាទី:វិនាទី</small></div></div>
+    <div class="cr next"><div class="when"><b>02:00</b><span>ព្រ 10 ធ្នូ</span></div><div class="t"><span class="dot"></span><b>FOMC Economic Projections</b><span class="km">ការព្យាករណ៍សេដ្ឋកិច្ចរបស់ Fed</span><span class="why">Fed ទាយការប្រាក់ និងអតិផរណាឆ្នាំក្រោយ (dot plot)</span><span class="rule"><i class="d">ទាយការប្រាក់ខ្ពស់ → ▼ មាស</i><i class="u">ទាយបន្ថយការប្រាក់ → ▲ មាស</i></span></div><div class="f">—</div><div class="pv">—</div><div class="left" data-left="1796842800000">8:12:30<small>ម៉ោង:នាទី:វិនាទី</small></div></div>
+    <div class="cr"><div class="when"><b>02:30</b><span>ព្រ 10 ធ្នូ</span></div><div class="t"><span class="dot"></span><b>FOMC Press Conference</b><span class="km">សន្និសីទសារព័ត៌មានរបស់ប្រធាន Fed</span><span class="why">ប្រធាន Fed ឆ្លើយសំណួរ; សម្តីមួយឃ្លាអាចធ្វើឱ្យមាសរត់ខ្លាំង</span><span class="rule"><i class="d">និយាយតឹង → ▼ មាស</i><i class="u">និយាយទន់ → ▲ មាស</i></span></div><div class="f">—</div><div class="pv">—</div><div class="left" data-left="1796844600000">8:12:30<small>ម៉ោង:នាទី:វិនាទី</small></div></div>
+    <div class="cr"><div class="when"><b>20:30</b><span>ព្រ 10 ធ្នូ</span></div><div class="t"><span class="dot"></span><b>Core CPI m/m</b><span class="km">អតិផរណាស្នូល · ធៀបខែមុន</span><span class="why">តម្លៃទំនិញ (មិនរាប់ប្រេង និងម្ហូប) ឡើងប៉ុន្មានក្នុង 1 ខែ</span><span class="rule"><i class="d">ខ្ពស់ → ▼ មាស</i><i class="u">ទាប → ▲ មាស</i></span></div><div class="f">0.2%</div><div class="pv">0.3%</div><div class="left" data-left="1796909400000">8:12:30<small>ម៉ោង:នាទី:វិនាទី</small></div></div>
+    <div class="cr"><div class="when"><b>20:30</b><span>ព្រ 10 ធ្នូ</span></div><div class="t"><span class="dot"></span><b>Core CPI y/y</b><span class="km">អតិផរណាស្នូល · ធៀបឆ្នាំមុន</span><span class="why">តម្លៃទំនិញ (មិនរាប់ប្រេង និងម្ហូប) ឡើងប៉ុន្មានក្នុង 12 ខែ</span><span class="rule"><i class="d">ខ្ពស់ → ▼ មាស</i><i class="u">ទាប → ▲ មាស</i></span></div><div class="f">2.9%</div><div class="pv">2.6%</div><div class="left" data-left="1796909400000">8:12:30<small>ម៉ោង:នាទី:វិនាទី</small></div></div>
+    <div class="cr"><div class="when"><b>20:30</b><span>ព្រ 10 ធ្នូ</span></div><div class="t"><span class="dot"></span><b>CPI m/m</b><span class="km">អតិផរណា · ធៀបខែមុន</span><span class="why">តម្លៃទំនិញទាំងអស់ឡើងប៉ុន្មានក្នុង 1 ខែ</span><span class="rule"><i class="d">ខ្ពស់ → ▼ មាស</i><i class="u">ទាប → ▲ មាស</i></span></div><div class="f">−0.1%</div><div class="pv">0.4%</div><div class="left" data-left="1796909400000">8:12:30<small>ម៉ោង:នាទី:វិនាទី</small></div></div>
+    <div class="cr"><div class="when"><b>20:30</b><span>ព្រ 10 ធ្នូ</span></div><div class="t"><span class="dot"></span><b>CPI y/y</b><span class="km">អតិផរណា · ធៀបឆ្នាំមុន</span><span class="why">តម្លៃទំនិញទាំងអស់ឡើងប៉ុន្មានក្នុង 12 ខែ</span><span class="rule"><i class="d">ខ្ពស់ → ▼ មាស</i><i class="u">ទាប → ▲ មាស</i></span></div><div class="f">3.7%</div><div class="pv">3.7%</div><div class="left" data-left="1796909400000">8:12:30<small>ម៉ោង:នាទី:វិនាទី</small></div></div>
+  </div>
+</section>
+
+<!-- 4. ORDER FLOW -->
+<section class="card">
+  <div class="h"><b>③ Order flow · តម្លៃសំខាន់ៗឥឡូវនេះ</b><span>ទិន្នន័យផ្សារផ្ទាល់</span></div>
+  <div class="of-g">
+    <div class="ladder">
+      <div class="lv r"><b>3,821–3,826</b><div class="bar" style="width:70%"></div><em>Supply + Week high</em></div>
+      <div class="lv r"><b>3,809</b><div class="bar" style="width:45%"></div><em>PDH</em></div>
+      <div class="lv r"><b>3,798</b><div class="bar" style="width:95%"></div><em>Ask wall ធំបំផុត</em></div>
+      <div class="lv r"><b>3,789–3,792</b><div class="bar" style="width:60%"></div><em>Ask walls</em></div>
+      <div class="lv now"><b>3,786</b><div class="bar" style="width:100%"></div><em>តម្លៃឥឡូវ</em></div>
+      <div class="lv s"><b>3,775–3,777</b><div class="bar" style="width:65%"></div><em>VAH + Bid walls</em></div>
+      <div class="lv s"><b>3,770</b><div class="bar" style="width:45%"></div><em>Bid wall</em></div>
+      <div class="lv s"><b>3,757</b><div class="bar" style="width:85%"></div><em>POC</em></div>
+      <div class="lv s"><b>3,748–3,752</b><div class="bar" style="width:55%"></div><em>PDL + VAL</em></div>
+    </div>
+    <div class="of-txt">
+      <div class="press">
+        <div class="lbl">អ្នកទិញ ធៀបនឹង អ្នកលក់ ថ្ងៃនេះ</div>
+        <div class="pb"><i style="width:50.3%;background:#2F9E44"></i><i style="width:49.7%;background:#E5484D"></i></div>
+        <div class="pl"><span style="color:var(--up)"><b>ទិញ 150K</b> · 50.3%</span><span style="color:var(--dn)">49.7% · <b>លក់ 148.5K</b></span></div>
+      </div>
+      <ul class="pts">
+        <li>អ្នកទិញខ្លាំងជាងបន្តិច។ ចលនាធំចុងក្រោយ = <b>ទិញ</b> នៅ 3,785–3,790</li>
+        <li>ខាងលើមាន <b>Ask walls ច្រើន</b> 3,789–3,798 → ការឡើងអាចជួបការលក់</li>
+        <li>ខាងក្រោម <b>3,775–3,777</b> ជា Support ដំបូង ហើយ <b>POC 3,757</b> ជា Support ធំ</li>
+      </ul>
+    </div>
+  </div>
+  <div class="risk"><b>⚠ ហានិភ័យ៖</b><span>Fed និង CPI ចេញជិតគ្នា តម្លៃអាចរត់ខ្លាំងទាំងសងខាង។ ប្រយ័ត្ន leverage ហើយកុំបើក position ធំមុនព័ត៌មាន។ នេះជាការវិភាគ មិនមែនជាដំបូន្មានហិរញ្ញវត្ថុទេ។</span></div>
+</section>
+</div>
+<script>
+(function(){
+  const p = (n) => String(n).padStart(2, '0');
+  function tick(){
+    const now = Date.now();
+    document.querySelectorAll('[data-cd]').forEach((el) => {
+      let d = Math.max(0, +el.dataset.cd - now) / 1000;
+      el.querySelector('.hh').textContent = p(Math.floor(d / 3600));
+      el.querySelector('.mm').textContent = p(Math.floor(d % 3600 / 60));
+      el.querySelector('.ss').textContent = p(Math.floor(d % 60));
+    });
+    document.querySelectorAll('[data-left]').forEach((el) => {
+      const d = Math.max(0, +el.dataset.left - now) / 1000;
+      const txt = Math.floor(d / 3600) + ':' + p(Math.floor(d % 3600 / 60)) + ':' + p(Math.floor(d % 60));
+      if (el.classList.contains('chip')) el.textContent = 'ក្នុង ' + txt;
+      else el.firstChild.textContent = txt;
+    });
+  }
+  tick(); setInterval(tick, 1000);
+})();
+</script>
+</body></html>

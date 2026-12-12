@@ -1,0 +1,372 @@
+<!doctype html><html lang="km"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}</style></head><body><title>GoldSignal Bot Strategies</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: the AI Bot page as built, with one new row under the account bar — the strategy picker, one card per
+   strategy, the active one lit. Choosing DCA Trend swaps the page's lit card for the basket (the ladder of orders
+   on a price line) and the settings card for DCA's own settings, with the risk sum always in view. */
+:root {
+  color-scheme: dark;
+  --bg: #060608; --card: #0F0F14; --card-2: #15151C; --well: #0A0A0E;
+  --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .16);
+  --text: #F4F5F8; --text-2: #B3B6C2; --muted: #8B8FA0;
+  --blue: #3B6CF6; --blue-2: #86A4FF; --violet: #A66BFF; --warn: #F2C230;
+  --up: #2EBD85; --down: #F6465D;
+  --glow: rgba(59, 108, 246, .34);
+  --tint-up: rgba(46, 189, 133, .14); --tint-down: rgba(246, 70, 93, .14); --tint-blue: rgba(59, 108, 246, .18); --tint-warn: rgba(242, 194, 48, .14);
+  --display: 'Space Grotesk', 'Kantumruy Pro', system-ui, sans-serif;
+  --ui: Inter, 'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 14px/1.55 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--blue-2); outline-offset: 2px; }
+.page { max-width: 1480px; margin: 0 auto; padding-block: 18px 40px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); background: radial-gradient(60% 420px at 50% 0, var(--glow), transparent 72%) no-repeat; display: flex; flex-direction: column; gap: 20px; }
+
+.top { display: flex; align-items: center; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 19px var(--display); letter-spacing: -.02em; }
+.mark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--blue), var(--violet)); box-shadow: 0 8px 24px var(--glow); }
+.mark svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.menu { margin: 0 auto; display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.menu a { padding: 8px 16px; border-radius: 999px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.menu a[aria-current] { background: var(--blue); color: #fff; font-weight: 600; box-shadow: 0 6px 22px var(--glow); }
+.demo { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.seg { display: flex; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.seg button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; background: var(--line); color: var(--text-2); }
+.tag i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tag.up { background: var(--tint-up); color: var(--up); } .tag.down { background: var(--tint-down); color: var(--down); } .tag.blue { background: var(--tint-blue); color: var(--blue-2); } .tag.warn { background: var(--tint-warn); color: var(--warn); }
+.muted { color: var(--muted); } .pos { color: var(--up); } .neg { color: var(--down); } .right { margin-left: auto; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 10px 26px var(--glow); white-space: nowrap; }
+.btn.ghost { background: none; border: 1px solid var(--line-2); box-shadow: none; color: var(--text); }
+.btn.danger { background: none; border: 1px solid rgba(246, 70, 93, .45); box-shadow: none; color: var(--down); }
+.btn.small { min-height: 40px; padding: 0 16px; border-radius: 12px; font-size: 13px; }
+.card { display: flex; flex-direction: column; gap: 18px; padding: 26px; border-radius: 26px; background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); min-width: 0; }
+.eyebrow { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.lit { border-color: var(--line-2); background: radial-gradient(110% 120% at 0 0, var(--halo, var(--glow)), transparent 58%), radial-gradient(70% 90% at 100% 0, rgba(166, 107, 255, .12), transparent 62%), linear-gradient(180deg, var(--card-2), var(--card)); overflow: hidden; }
+.head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .head h3 { font: 600 24px/1.2 var(--display); letter-spacing: -.02em; } .head p { color: var(--muted); font-size: 13px; }
+
+/* the account bar (as built) */
+.bar { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; padding: 18px 24px; border-radius: 24px; background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); }
+.acct { display: flex; align-items: center; gap: 16px; }
+.coin { width: 52px; height: 52px; border-radius: 17px; display: grid; place-items: center; background: var(--tint-blue); flex: none; }
+.coin svg { width: 24px; height: 24px; fill: none; stroke: var(--blue-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.acct small { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 12.5px; color: var(--text-2); }
+.acct b { display: block; font: 700 40px/1.1 var(--display); letter-spacing: -.04em; }
+.stats { display: flex; }
+.stats div { padding: 2px 20px; border-left: 1px solid var(--line); } .stats span { display: block; font-size: 12px; color: var(--muted); } .stats b { font: 600 20px/1.3 var(--display); letter-spacing: -.02em; }
+.ctl { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.state { text-align: right; } .state b { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-weight: 600; } .state span { font-size: 12.5px; color: var(--muted); }
+.state b i { width: 8px; height: 8px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 5px var(--tint-up); }
+
+/* the strategy picker */
+.picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.strat { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, var(--card-2), var(--card)); text-align: left; min-width: 0; }
+.strat:hover { border-color: var(--line-2); }
+.strat[aria-pressed="true"] { border-color: var(--blue); background: radial-gradient(120% 120% at 0 0, rgba(59, 108, 246, .26), transparent 60%), linear-gradient(180deg, var(--card-2), var(--card)); box-shadow: 0 0 0 1px var(--blue), 0 18px 40px rgba(59, 108, 246, .18); }
+.strat .ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--c-tint); flex: none; }
+.strat .ico svg { width: 22px; height: 22px; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.strat .top2 { display: flex; align-items: center; gap: 12px; }
+.strat h3 { font: 600 20px/1.2 var(--display); letter-spacing: -.02em; } .strat .mk { font-size: 12.5px; color: var(--c); font-weight: 600; }
+.strat p { font-size: 13px; color: var(--text-2); }
+.strat .facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.strat .facts span { padding: 5px 11px; border-radius: 999px; background: var(--well); border: 1px solid var(--line); font-size: 12px; color: var(--text-2); }
+.strat .radio { position: absolute; top: 20px; right: 20px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-2); }
+.strat[aria-pressed="true"] .radio { border-color: var(--blue); background: radial-gradient(circle, var(--blue) 0 5px, transparent 6px); }
+.strat.soon { opacity: .6; cursor: default; }
+.pick-note { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.pick-note svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+.span7 { grid-column: span 7; } .span5 { grid-column: span 5; } .span12 { grid-column: span 12; }
+
+/* DCA: the basket */
+.basket { --tone: var(--up); --halo: rgba(46, 189, 133, .2); }
+.call { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.call h2 { font: 700 clamp(56px, 6vw, 80px)/.92 var(--display); letter-spacing: -.05em; color: var(--tone); }
+.call p { color: var(--text-2); margin-top: 8px; }
+.pl { margin-left: auto; text-align: right; } .pl b { display: block; font: 700 44px/1 var(--display); letter-spacing: -.03em; } .pl .tag { margin-top: 8px; }
+.ladder { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 14px; }
+.ladder .rail { position: relative; grid-row: 1 / span 20; }
+.ladder .rail::before { content: ""; position: absolute; left: 50%; top: 14px; bottom: 14px; width: 2px; margin-left: -1px; background: linear-gradient(var(--up), var(--blue-2) 18%, rgba(255, 255, 255, .15) 40%, var(--down)); }
+.rung { position: relative; display: grid; grid-template-columns: 150px 82px 76px minmax(0, 1fr); align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; }
+.rung::before { content: ""; position: absolute; left: -38px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--dot, #2A2A34); border: 3px solid #14141B; box-shadow: 0 0 0 1px var(--line-2); }
+.rung b { font: 600 16px var(--display); } .rung span { font-size: 12.5px; color: var(--muted); } .rung em { font-style: normal; font-size: 12.5px; font-weight: 600; justify-self: end; text-align: right; }
+.rung.tp { --dot: var(--up); background: var(--tint-up); } .rung.tp b, .rung.tp em { color: var(--up); }
+.rung.now { --dot: #fff; background: rgba(255, 255, 255, .08); } .rung.now b { color: #fff; }
+.rung.avg { --dot: var(--blue-2); background: var(--tint-blue); } .rung.avg b, .rung.avg em { color: var(--blue-2); }
+.rung.filled { --dot: var(--blue); } .rung.filled em { color: var(--text); }
+.rung.wait { --dot: #2A2A34; } .rung.wait b { color: var(--text-2); }
+.rung.sl { --dot: var(--down); background: var(--tint-down); } .rung.sl b, .rung.sl em { color: var(--down); }
+.foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
+
+/* DCA: the entry signal */
+.gauge { position: relative; width: 100%; max-width: 360px; margin: 0 auto; }
+.gauge svg { width: 100%; height: auto; display: block; }
+.gauge .read { margin-top: 6px; text-align: center; }
+.gauge .read b { display: block; font: 700 30px/1.1 var(--display); color: var(--up); letter-spacing: -.02em; } .gauge .read span { font-size: 12px; color: var(--muted); }
+.votes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.votes > div { padding: 14px 16px; border-radius: 16px; background: var(--well); border: 1px solid var(--line); }
+.votes b { display: block; font-weight: 600; margin-bottom: 8px; }
+.bar3 { display: flex; height: 8px; gap: 3px; } .bar3 i { border-radius: 999px; } .bar3 .s { background: var(--down); } .bar3 .n { background: #3A3A46; } .bar3 .b { background: var(--up); }
+.votes small { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+.cond { display: flex; flex-direction: column; gap: 4px; }
+.kv { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 13.5px; } .kv span { color: var(--muted); } .kv b { margin-left: auto; text-align: right; font-weight: 600; }
+
+/* DCA: settings */
+.sets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.group { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px; background: var(--well); border: 1px solid var(--line); min-width: 0; }
+.group h4 { margin: 0; display: flex; align-items: center; gap: 10px; font: 600 15px var(--display); }
+.group h4 i { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--tint-blue); color: var(--blue-2); font: normal 700 12px var(--display); }
+.field { display: flex; flex-direction: column; gap: 5px; } .field label { font-size: 12.5px; color: var(--text-2); font-weight: 600; } .field small { font-size: 11.5px; color: var(--muted); }
+.field input { width: 100%; height: 42px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--line-2); background: #121218; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: none; color: var(--text-2); font-size: 12.5px; font-weight: 600; }
+.chips button[aria-pressed="true"] { background: var(--tint-blue); border-color: var(--blue); color: var(--text); }
+.lock { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--warn); font-weight: 600; }
+.risk { display: flex; align-items: center; gap: 16px 28px; flex-wrap: wrap; padding: 18px 20px; border-radius: 18px; border: 1px solid rgba(242, 194, 48, .35); background: var(--tint-warn); }
+.risk .ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: rgba(242, 194, 48, .2); flex: none; }
+.risk .ic svg { width: 20px; height: 20px; fill: none; stroke: var(--warn); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.risk div span { display: block; font-size: 12px; color: var(--text-2); } .risk div b { font: 600 19px var(--display); }
+.risk p { flex-basis: 100%; font-size: 12.5px; color: var(--text-2); }
+.note { font-size: 11.5px; color: var(--muted); }
+[data-strat="ob"] .dca-only, [data-strat="dca"] .ob-only { display: none !important; }
+
+@media (max-width: 1100px) { .span7, .span5 { grid-column: span 12; } .picker { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sets { grid-template-columns: minmax(0, 1fr); } .stats div:first-child { border-left: 0; padding-left: 0; } .ctl { margin-left: 0; } }
+@media (max-width: 720px) {
+  .page { padding-block: 12px 30px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); gap: 12px; }
+  .top { flex-wrap: wrap; gap: 10px; } .brand { margin-right: auto; } .menu { order: 3; width: 100%; margin: 0; }
+  .demo .seg { width: 100%; } .demo .seg button { flex: 1; padding: 0 6px; }
+  .bar { padding: 16px 18px; } .acct b { font-size: 34px; } .stats { width: 100%; } .stats div { flex: 1; padding: 2px 0 2px 12px; } .stats b { font-size: 15px; }
+  .ctl { width: 100%; } .state { text-align: left; margin-right: auto; } .state b { justify-content: flex-start; }
+  .picker { grid-template-columns: minmax(0, 1fr); gap: 12px; } .grid { gap: 12px; } .card { padding: 20px; border-radius: 22px; }
+  .call h2 { font-size: 52px; } .pl b { font-size: 32px; }
+  .rung { grid-template-columns: 1fr auto; gap: 2px 10px; } .rung span:nth-of-type(1) { grid-column: 1; } .rung em { grid-column: 2; grid-row: 1 / span 2; }
+  .votes, .two { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+
+<div class="page" id="page" data-strat="dca" data-view="run">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M4 16l5-5 4 3 7-8M15 6h5v5"/></svg></span>GoldSignal</div>
+    <nav class="menu" aria-label="ម៉ឺនុយ">
+      <a href="#">ទំព័រដើម</a><a href="#">ក្រាហ្វ និងសញ្ញា</a><a href="#">សញ្ញា និងប្រវត្តិ</a><a href="#" aria-current="page">AI Bot</a><a href="#">ការកំណត់</a>
+    </nav>
+  </header>
+  <div class="demo">មើល mockup៖
+    <div class="seg" role="group" aria-label="ស្ថានភាពក្នុង mockup"><button type="button" data-demo="ob">OB Scalping ដើរ</button><button type="button" data-demo="dca-run" aria-pressed="true">DCA កាន់ basket</button><button type="button" data-demo="dca-set">DCA ការកំណត់</button></div>
+  </div>
+
+  <!-- the account bar, as built -->
+  <section class="bar" aria-label="គណនី">
+    <div class="acct"><span class="coin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v10a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14h.01"/></svg></span>
+      <div><small>គណនី Exness <span class="tag blue">DEMO</span><span class="tag up"><i></i>ភ្ជាប់ហើយ</span></small><b id="bal"></b></div></div>
+    <div class="stats" id="stats"></div>
+    <div class="ctl"><div class="state"><b><i></i><span id="st-title"></span></b><span id="st-sub"></span></div><button type="button" class="btn">ឈប់ bot</button></div>
+  </section>
+
+  <!-- NEW: the strategy picker -->
+  <section class="card" aria-label="Strategy">
+    <div class="head"><div><h3>Strategy របស់ bot</h3><p>ជ្រើស strategy មួយតាមលក្ខណៈផ្សារ។ Bot ដើរ strategy តែមួយម្តង។</p></div></div>
+    <div class="picker">
+      <button type="button" class="strat" data-strat-btn="ob" style="--c: var(--blue-2); --c-tint: var(--tint-blue)">
+        <span class="radio" aria-hidden="true"></span>
+        <div class="top2"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3l2-6 4 12 2-6h5"/></svg></span><div><h3>OB Scalping 1m</h3><span class="mk">សម្រាប់ផ្សារ Ranging</span></div></div>
+        <p>ចូលពេលទៀនទី 3 បំបែក OB លើ 1m។ SL តូច 3–5 លេខ, TP 1R · 2R · 3R។ Trade ញឹក ចេញលឿន។</p>
+        <div class="facts"><span>SL រាល់ trade</span><span>3 position</span><span id="ob-fact"></span></div>
+      </button>
+      <button type="button" class="strat" data-strat-btn="dca" style="--c: var(--up); --c-tint: var(--tint-up)">
+        <span class="radio" aria-hidden="true"></span>
+        <div class="top2"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-5 3 3 8-9"/><path d="M14 7h6v6"/></svg></span><div><h3>DCA Trend</h3><span class="mk">សម្រាប់ផ្សារ Trend</span></div></div>
+        <p>ចូលតាម 26 indicator summary។ ពេលតម្លៃទៅផ្ទុយ ទិញ/លក់បន្ថែមម្តងៗ។ TP គិតពីតម្លៃមធ្យម, មាន SL សរុប។</p>
+        <div class="facts"><span>5 order អតិបរមា</span><span>Trailing TP</span><span>SL សរុប ជាចាំបាច់</span></div>
+      </button>
+      <button type="button" class="strat soon" disabled style="--c: var(--warn); --c-tint: var(--tint-warn)">
+        <span class="radio" aria-hidden="true"></span>
+        <div class="top2"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><div><h3>Strategy ទី 3</h3><span class="mk">ឆាប់ៗនេះ</span></div></div>
+        <p>កន្លែងសម្រាប់ strategy ថ្មីនៅពេលក្រោយ ឧ. Trend Breakout 15m។</p>
+        <div class="facts"><span>មិនទាន់មាន</span></div>
+      </button>
+    </div>
+    <div class="pick-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>ប្តូរ strategy បានតែពេល bot ឈប់ ហើយគ្មាន position បើក។ Strategy ថ្មីចាប់ផ្តើមជា Paper សិន។</div>
+  </section>
+
+  <!-- OB Scalping: the page as built (shortened in this mockup) -->
+  <section class="card lit ob-only" aria-label="OB Scalping">
+    <div class="eyebrow">Trade <span class="tag"><i></i>គ្មាន position បើក</span><span class="muted right">OB Scalping 1m</span></div>
+    <div><h3 style="font:600 30px/1.2 var(--display)">Bot កំពុងរង់ចាំ OB ថ្មី</h3><p class="muted" style="margin-top:6px">ផ្នែកខាងក្រោមនៅដដែលដូចទំព័រ AI Bot ឥឡូវ៖ Trade, Bot ពិនិត្យអ្វី, Trade entry, លទ្ធផល និងការកំណត់ OB។</p></div>
+  </section>
+
+  <!-- DCA: the basket and the entry signal -->
+  <main class="grid dca-only">
+    <section class="card lit basket span7" id="basket" aria-label="Basket DCA"></section>
+    <section class="card span5" aria-label="សញ្ញាចូល">
+      <div class="eyebrow">សញ្ញាចូល · Indicators Summary <span class="tag blue right" id="sum-tf"></span></div>
+      <div class="gauge" id="gauge"></div>
+      <div class="votes" id="votes"></div>
+      <div class="cond" id="cond"></div>
+    </section>
+
+    <!-- DCA: settings -->
+    <section class="card span12" aria-label="ការកំណត់ DCA">
+      <div class="head"><div><h3>ការកំណត់ DCA Trend</h3><p>លេខ $ គិតជាតម្លៃមាស (1 លេខ = $1)។ Order បន្ថែមនីមួយៗ ឆ្ងាយជាងមុន និងធំជាងមុន តាមមេគុណ។</p></div><button type="button" class="btn small right">រក្សាទុក</button></div>
+      <div class="sets">
+        <div class="group"><h4><i>1</i>លក្ខខណ្ឌចូល</h4>
+          <div class="field"><label>Indicator</label><div class="chips"><button type="button" aria-pressed="true">Summary (26)</button><button type="button" aria-pressed="false">Moving Average</button><button type="button" aria-pressed="false">Oscillator</button></div></div>
+          <div class="field"><label>Timeframe</label><div class="chips"><button type="button" aria-pressed="false">15m</button><button type="button" aria-pressed="true">1H</button><button type="button" aria-pressed="false">4H</button></div></div>
+          <div class="field"><label>កម្លាំងសញ្ញា</label><div class="chips"><button type="button" aria-pressed="false">Buy / Sell</button><button type="button" aria-pressed="true">Strong Buy / Strong Sell</button></div></div>
+          <div class="field"><label>ទិស</label><div class="chips"><button type="button" aria-pressed="true">Auto</button><button type="button" aria-pressed="false">Long តែប៉ុណ្ណោះ</button><button type="button" aria-pressed="false">Short តែប៉ុណ្ណោះ</button></div></div>
+        </div>
+        <div class="group"><h4><i>2</i>Order</h4>
+          <div class="two"><div class="field"><label for="f1">Order ដំបូង (lot)</label><input id="f1" readonly value="0.11"></div><div class="field"><label for="f2">Order បន្ថែម (lot)</label><input id="f2" readonly value="0.17"></div></div>
+          <div class="two"><div class="field"><label for="f3">ចំនួន order បន្ថែម</label><input id="f3" readonly value="4"></div><div class="field"><label for="f4">ចម្ងាយ order (លេខ)</label><input id="f4" readonly value="16.74"></div></div>
+          <div class="two"><div class="field"><label for="f5">មេគុណទំហំ</label><input id="f5" readonly value="1.5×"></div><div class="field"><label for="f6">មេគុណចម្ងាយ</label><input id="f6" readonly value="1.3×"></div></div>
+          <small class="muted" id="ladder-sum"></small>
+        </div>
+        <div class="group"><h4><i>3</i>ចេញ និងហានិភ័យ</h4>
+          <div class="two"><div class="field"><label for="f7">TP ពីតម្លៃមធ្យម</label><input id="f7" readonly value="0.11%"></div><div class="field"><label for="f8">Trailing TP (លេខ)</label><input id="f8" readonly value="1.08"></div></div>
+          <div class="field"><label for="f9">SL សរុបក្នុងមួយ basket ($) <span class="lock">● ចាំបាច់ បិទមិនបាន</span></label><input id="f9" readonly value="1,000"><small>បិទ order ទាំងអស់ ពេលខាតដល់ចំនួននេះ</small></div>
+          <div class="field"><label>ការពារ</label><div class="chips"><button type="button" aria-pressed="true">ឈប់ជុំវិញព័ត៌មានធំ</button><button type="button" aria-pressed="true">មិនចូល 19:00–24:00</button></div></div>
+        </div>
+      </div>
+      <div class="risk" id="risk"></div>
+    </section>
+  </main>
+  <p class="note">នេះជា mockup សម្រាប់ពិនិត្យការរចនា។ Basket DCA ក្នុងរូបជា<b>គំរូ</b>លើគណនី demo $10,000 (ដូចដែលខ្ញុំណែនាំសម្រាប់សាក DCA) ហើយលេខ order យកតាម settings Elirox របស់អ្នក។ ប្រអប់បំពេញកែមិនបានក្នុង mockup។ មិនមែនជាការណែនាំហិរញ្ញវត្ថុទេ។</p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const price = (x) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (x) => `${x >= 0 ? '+' : '−'}$${price(Math.abs(x))}`;
+const LIVE = { balance: 533.04, demoUsd: 32.88, demoN: 51, todayUsd: -29.28, px: 3566.73 };
+// The DCA sample: a $10,000 demo account, the trader's Elirox settings.
+const S = { first: 0.11, extra: 0.17, extras: 4, step: 16.74, stepMul: 1.3, amtMul: 1.5, tpPct: 0.0011, trail: 1.08, maxLoss: 1000, balance: 10000 };
+const lots = [S.first];
+for (let k = 0; k < S.extras; k++) lots.push(Math.round(S.extra * S.amtMul ** k * 100) / 100);
+const first = 3572.40;
+const levels = [first];
+for (let k = 0; k < S.extras; k++) levels.push(levels[k] - S.step * S.stepMul ** k);
+const filled = 2;
+const now = 3561.05;
+
+function renderBar(strat, hold) {
+  $('bal').textContent = strat === 'dca' ? '$10,000.00' : `$${price(LIVE.balance)}`;
+  $('stats').innerHTML = (strat === 'dca'
+    ? [['Equity', '$9,965.27', ''], ['ចំណេញថ្ងៃនេះ', '+$118.40', 'pos'], ['Basket បិទ', '7', ''], ['Strategy', 'DCA Trend', '']]
+    : [['Equity', `$${price(LIVE.balance)}`, ''], ['ចំណេញថ្ងៃនេះ', money(LIVE.todayUsd), 'neg'], ['ចំណេញសរុប', money(LIVE.demoUsd), 'pos'], ['Strategy', 'OB Scalping', '']])
+    .map(([k, v, c]) => `<div><span>${k}</span><b class="${c}">${v}</b></div>`).join('');
+  $('st-title').textContent = strat === 'dca' ? (hold ? 'DCA កាន់ BUY · 2/5 order' : 'DCA រង់ចាំសញ្ញា') : 'Bot កំពុងរក entry';
+  $('st-sub').textContent = strat === 'dca' ? 'Paper · 1H Strong · SL សរុប $1,000' : 'Demo · 0.01 lot × 3 · សម្រាក 19:00–24:00';
+  $('ob-fact').textContent = `Demo ${LIVE.demoN} entry · ${money(LIVE.demoUsd)}`;
+}
+
+function renderBasket() {
+  const oz = (n) => lots.slice(0, n).reduce((a, x) => a + x * 100, 0);
+  const avgOf = (n) => levels.slice(0, n).reduce((a, p, k) => a + p * lots[k] * 100, 0) / oz(n);
+  const avg = avgOf(filled);
+  const tp = avg * (1 + S.tpPct);
+  const pl = (now - avg) * oz(filled);
+  // where the total stop would close everything, if all orders filled before it
+  let slPx = null;
+  for (let n = 1; n <= lots.length; n++) {
+    const a = avgOf(n);
+    const px = a - S.maxLoss / oz(n);
+    const nextLevel = levels[n] ?? -Infinity;
+    if (px > nextLevel) { slPx = { px, n }; break; }
+  }
+  const rows = [];
+  rows.push(['tp', 'TP (មធ្យម + 0.11%)', price(tp), '', `${money((tp - avg) * oz(filled))} បើដល់ ហើយ trailing $${S.trail}`]);
+  rows.push(['now', 'តម្លៃឥឡូវ', price(now), '', money(pl)]);
+  rows.push(['avg', 'តម្លៃមធ្យម', price(avg), `${(oz(filled) / 100).toFixed(2)} lot`, `${filled} order`]);
+  levels.forEach((p, k) => {
+    if (slPx && k >= slPx.n) return;
+    const done = k < filled;
+    rows.push([done ? 'filled' : 'wait', `Order ${k + 1}${k === 0 ? ' · ដំបូង' : ''}`, price(p), `${lots[k].toFixed(2)} lot`, done ? 'បានចូល ✓' : `រង់ចាំ · −$${(first - p).toFixed(1)}`]);
+  });
+  if (slPx) rows.push(['sl', 'SL សរុប', price(slPx.px), `${(oz(slPx.n) / 100).toFixed(2)} lot`, `−$${S.maxLoss.toLocaleString()} បិទទាំងអស់`]);
+  // order the rungs by price, highest first, so the list reads like the price line
+  const order = rows.slice().sort((a, b) => parseFloat(b[2].replace(/,/g, '')) - parseFloat(a[2].replace(/,/g, '')));
+  $('basket').innerHTML = `
+    <div class="eyebrow">Basket DCA <span class="tag up"><i></i>កំពុងដើរ</span><span class="tag blue">គំរូ</span><span class="muted right">ចាប់ផ្តើម 26/11 12:40 · 1H Strong Buy</span></div>
+    <div class="call"><div><h2>BUY</h2><p>${filled}/${lots.length} order · ${(oz(filled) / 100).toFixed(2)} lot · មធ្យម ${price(avg)}</p></div>
+      <div class="pl"><b class="${pl >= 0 ? 'pos' : 'neg'}">${money(pl)}</b><span class="tag ${pl >= 0 ? 'up' : 'down'}">ត្រូវឡើង $${(tp - now).toFixed(2)} ទៀតដល់ TP</span></div></div>
+    <div class="muted" style="font-size:12px;margin-bottom:-8px">ជណ្តើរតម្លៃ៖ ខ្ពស់ → ទាប</div>
+    <div class="ladder"><div class="rail" aria-hidden="true"></div>
+      ${order.map(([cls, k, p, l, v]) => `<div class="rung ${cls}"><span>${k}</span><b>${p}</b><span>${l}</span><em>${v}</em></div>`).join('')}</div>
+    <div class="foot">Order បន្ទាប់ ${price(levels[filled])} (${lots[filled].toFixed(2)} lot) · ពេល order ទាំងអស់ចូល ទំហំសរុប ${(oz(lots.length) / 100).toFixed(2)} lot<button type="button" class="btn danger small right">បិទ basket ឥឡូវ</button></div>`;
+}
+
+function renderWait() {
+  $('basket').innerHTML = `
+    <div class="eyebrow">Basket DCA <span class="tag"><i></i>គ្មាន basket បើក</span><span class="muted right">Paper</span></div>
+    <div><h2 style="font:600 32px/1.2 var(--display);letter-spacing:-.02em">DCA កំពុងរង់ចាំ Strong Buy ឬ Strong Sell លើ 1H</h2><p class="muted" style="margin-top:8px;max-width:56ch">ពេល Summary ឡើងដល់ Strong bot បើក order ដំបូង ${S.first} lot។ ពេលតម្លៃទៅផ្ទុយ វាបន្ថែម order ម្តងៗ ហើយបិទទាំងអស់ពេលដល់ TP ឬ SL សរុប។</p></div>`;
+}
+
+function renderSignal() {
+  const r = 0.62;
+  $('sum-tf').textContent = '1H';
+  const a = Math.PI * (1 - (r + 1) / 2);
+  const x = 180 + 140 * Math.cos(a);
+  const y = 170 - 140 * Math.sin(a);
+  const arc = (from, to, color) => {
+    const p = (v) => { const t = Math.PI * (1 - (v + 1) / 2); return [180 + 140 * Math.cos(t), 170 - 140 * Math.sin(t)]; };
+    const [x1, y1] = p(from);
+    const [x2, y2] = p(to);
+    return `<path d="M${x1} ${y1} A140 140 0 0 1 ${x2} ${y2}" stroke="${color}" stroke-width="14" fill="none" stroke-linecap="round"/>`;
+  };
+  $('gauge').innerHTML = `<svg viewBox="0 0 360 190" role="img" aria-label="Summary 0.62: Strong Buy">
+      ${arc(-1, -0.52, '#F6465D')}${arc(-0.48, -0.12, 'rgba(246,70,93,.45)')}${arc(-0.08, 0.08, '#3A3A46')}${arc(0.12, 0.48, 'rgba(46,189,133,.45)')}${arc(0.52, 1, '#2EBD85')}
+      <line x1="180" y1="170" x2="${x}" y2="${y}" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="180" cy="170" r="8" fill="#fff"/>
+      <text x="40" y="188" fill="#8B8FA0" font-size="12" text-anchor="middle">Sell</text><text x="320" y="188" fill="#8B8FA0" font-size="12" text-anchor="middle">Buy</text></svg>
+    <div class="read"><b>Strong Buy</b><span>0.62 · ទៀន 1H បិទម៉ោង 13:00</span></div>`;
+  const v = (name, s, n, b) => `<div><b>${name}</b><div class="bar3"><i class="s" style="flex:${s}"></i><i class="n" style="flex:${n}"></i><i class="b" style="flex:${b}"></i></div><small><span>Sell ${s}</span><span>Neutral ${n}</span><span>Buy ${b}</span></small></div>`;
+  $('votes').innerHTML = v('Moving Average (15)', 1, 1, 13) + v('Oscillator (11)', 2, 5, 4);
+  $('cond').innerHTML = [['ម៉ោង trade', 'បើក'], ['ព័ត៌មានធំ', 'គ្មាន'], ['Basket បើក', 'មាន 1 · មិនចូលថ្មី']].map(([k, val]) => `<div class="kv"><span>${k}</span><b>${val}</b></div>`).join('');
+}
+
+function renderRisk() {
+  const total = lots.reduce((a, x) => a + x, 0);
+  const far = first - levels[levels.length - 1];
+  $('ladder-sum').textContent = `Order៖ ${lots.join(' / ')} lot = ${total.toFixed(2)} lot សរុប · order ចុងក្រោយឆ្ងាយ $${far.toFixed(1)} ពី order ដំបូង`;
+  $('risk').innerHTML = `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span>
+    <div><span>ខាតធំបំផុតក្នុងមួយ basket</span><b>$${S.maxLoss.toLocaleString()} · ${(S.maxLoss / S.balance * 100).toFixed(0)}% នៃគណនី</b></div>
+    <div><span>ទំហំធំបំផុត</span><b>${total.toFixed(2)} lot</b></div>
+    <div><span>Margin ពេល order ទាំងអស់ចូល</span><b>≈ $${Math.round(total * 713).toLocaleString()}</b></div>
+    <div><span>Backtest 6 ខែ (SL $1,340, 15m)</span><b>$13.4k → $28.5k</b></div>
+    <p>បើគណនីតូចជាងប្រហែល $5,000 bot នឹងមិនអនុញ្ញាតឱ្យចាប់ផ្តើម DCA ទេ (គណនី demo ឥឡូវ $${price(LIVE.balance)})។ Backtest ជាលទ្ធផលអតីតកាល មិនធានាលទ្ធផលខាងមុខទេ។</p>`;
+}
+
+function show(which) {
+  const strat = which === 'ob' ? 'ob' : 'dca';
+  $('page').dataset.strat = strat;
+  for (const b of document.querySelectorAll('[data-strat-btn]')) b.setAttribute('aria-pressed', String(b.dataset.stratBtn === strat));
+  for (const b of document.querySelectorAll('[data-demo]')) b.setAttribute('aria-pressed', String(b.dataset.demo === which));
+  renderBar(strat, which === 'dca-run');
+  if (which === 'dca-run') renderBasket();
+  else if (which === 'dca-set') renderWait();
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.demo) show(b.dataset.demo);
+  else if (b.dataset.stratBtn) show(b.dataset.stratBtn === 'ob' ? 'ob' : 'dca-run');
+  else if (b.parentElement?.classList.contains('chips')) {
+    const multi = b.closest('.field')?.querySelector('label')?.textContent === 'ការពារ';
+    if (multi) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    else for (const x of b.parentElement.children) x.setAttribute('aria-pressed', String(x === b));
+  }
+});
+renderSignal();
+renderRisk();
+const want = location.hash.slice(1);
+show(['ob', 'dca-run', 'dca-set'].includes(want) ? want : 'dca-run');
+</script>
+</body></html>

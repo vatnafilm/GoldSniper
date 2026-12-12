@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Secrets and live data (keys, logins, members, trades) - never commit
+.env
+.env.*
+!.env.example
+data/
+
+# Local tools and editor files
+tools/
+.claude/
+.DS_Store
+._*
+*.log

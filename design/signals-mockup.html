@@ -1,0 +1,295 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>body{margin:0}</style></head><body><title>GoldSignal Signals Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: the signal that is running is the one lit card, with the calendar beside it. Under them, the day you picked, with room to breathe. The totals wait quietly at the bottom. Lines separate things; boxes are kept for the cards themselves. */
+:root {
+  color-scheme: dark;
+  --bg: #060608; --card: #0F0F14; --card-2: #15151C; --well: #0A0A0E;
+  --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .16);
+  --text: #F4F5F8; --text-2: #B3B6C2; --muted: #767A88;
+  --blue: #3B6CF6; --blue-2: #86A4FF; --violet: #A66BFF;
+  --up: #2EBD85; --down: #F6465D;
+  --glow: rgba(59, 108, 246, .34); --glow-violet: rgba(166, 107, 255, .14);
+  --tint-up: rgba(46, 189, 133, .14); --tint-down: rgba(246, 70, 93, .14); --tint-blue: rgba(59, 108, 246, .18);
+  --display: 'Space Grotesk', 'Kantumruy Pro', system-ui, sans-serif;
+  --ui: Inter, 'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font: 14px/1.55 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--blue-2); outline-offset: 2px; }
+.page { max-width: 1480px; margin: 0 auto; padding-block: 18px 44px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); background: radial-gradient(60% 420px at 50% 0, var(--glow), transparent 72%) no-repeat; }
+
+.top { display: flex; align-items: center; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 19px var(--display); letter-spacing: -.02em; }
+.mark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--blue), var(--violet)); box-shadow: 0 8px 24px var(--glow); }
+.mark svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.menu { margin: 0 auto; display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.menu a { padding: 8px 16px; border-radius: 999px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.menu a[aria-current] { background: var(--blue); color: #fff; font-weight: 600; box-shadow: 0 6px 22px var(--glow); }
+.live { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; background: var(--tint-up); color: var(--up); font-size: 12px; font-weight: 600; }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 4px var(--tint-up); }
+
+.hello { display: flex; align-items: end; gap: 16px; flex-wrap: wrap; padding: 34px 0 22px; }
+.hello h1 { font: 600 36px/1.2 var(--display); letter-spacing: -.02em; }
+.hello p { color: var(--muted); margin-top: 2px; }
+.seg { margin-left: auto; display: flex; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.seg button { min-width: 52px; padding: 8px 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: #fff; box-shadow: 0 6px 22px var(--glow); }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+.card { display: flex; flex-direction: column; padding: 28px; border-radius: 26px; background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); min-width: 0; }
+.eyebrow { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; color: var(--text-2); } .eyebrow .right { margin-left: auto; }
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; background: var(--line); color: var(--text-2); }
+.tag.up { background: var(--tint-up); color: var(--up); } .tag.down { background: var(--tint-down); color: var(--down); } .tag.blue { background: var(--tint-blue); color: var(--blue-2); }
+.muted { color: var(--muted); } .pos { color: var(--up); } .neg { color: var(--down); }
+
+/* the signal that is running */
+.now { grid-column: span 7; gap: 26px; overflow: hidden; border-color: var(--line-2); background: radial-gradient(90% 120% at 0 0, var(--glow), transparent 58%), radial-gradient(70% 90% at 100% 0, var(--glow-violet), transparent 62%), linear-gradient(180deg, var(--card-2), var(--card)); --tone: var(--down); }
+.now.buy { --tone: var(--up); }
+.call { display: flex; align-items: center; gap: 20px; }
+.call h2 { font: 700 clamp(56px, 7vw, 84px)/.95 var(--display); letter-spacing: -.05em; color: var(--tone); }
+.call p { margin-top: 10px; color: var(--text-2); }
+.ring { position: relative; width: 104px; height: 104px; margin-left: auto; flex: none; color: var(--tone); }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); } .ring circle { fill: none; stroke-width: 8; stroke-linecap: round; } .ring .t { stroke: var(--line); } .ring .p { stroke: currentColor; }
+.ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--text); } .ring b { font: 700 26px/1.05 var(--display); } .ring span { font-size: 10.5px; color: var(--muted); }
+.levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.levels div { padding: 18px 0 18px 22px; border-left: 1px solid var(--line); } .levels div:first-child { padding-left: 0; border-left: 0; }
+.levels span { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); } .levels span i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.levels b { display: block; margin-top: 4px; font: 600 24px/1.25 var(--display); letter-spacing: -.02em; } .levels em { font: normal 600 12px var(--ui); color: var(--c); }
+.levels .en { --c: var(--blue-2); } .levels .sl { --c: var(--down); } .levels .tp { --c: var(--up); }
+.result { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: auto; }
+.result .state { display: flex; align-items: center; gap: 10px; color: var(--text-2); } .result .state i { width: 8px; height: 8px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 5px var(--tint-up); }
+.result b { margin-left: auto; font: 700 34px/1 var(--display); letter-spacing: -.03em; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 22px; border-radius: 14px; background: var(--blue); color: #fff; font-size: 13.5px; font-weight: 600; box-shadow: 0 10px 26px var(--glow); }
+
+.tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -4px 0 -6px; padding: 4px 0; }
+.tabs button { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0, 0, 0, .22); color: var(--text-2); white-space: nowrap; }
+.tabs button b { font: 700 14px var(--display); color: var(--text); } .tabs button i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); } .tabs button span { font: 600 12px var(--ui); color: var(--c); } .tabs button em { font: normal 600 12.5px var(--display); }
+.tabs button.sell { --c: var(--down); } .tabs button.buy { --c: var(--up); }
+.tabs button:hover { border-color: var(--line-2); }
+.tabs button[aria-pressed="true"] { background: rgba(255, 255, 255, .1); border-color: var(--line-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.tabs .count { margin-left: auto; align-self: center; font-size: 12.5px; color: var(--muted); white-space: nowrap; padding-left: 8px; }
+
+/* the calendar */
+.cal { grid-column: span 5; gap: 18px; }
+.cal-head { display: flex; align-items: center; gap: 8px; } .cal-head b { margin-right: auto; font: 600 24px var(--display); letter-spacing: -.02em; }
+.cal-head button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--text-2); font-size: 17px; } .cal-head button:hover { border-color: var(--line-2); color: var(--text); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-grid span { text-align: center; font-size: 11.5px; font-weight: 500; color: var(--muted); padding-bottom: 6px; }
+.cal-grid button { position: relative; height: 50px; border: 0; border-radius: 16px; background: none; color: var(--muted); font: 600 15px var(--display); }
+.cal-grid button.has { color: var(--text); background: rgba(255, 255, 255, .045); } .cal-grid button.has:hover { background: rgba(255, 255, 255, .1); }
+.cal-grid button.has::after { content: ""; position: absolute; left: 50%; bottom: 8px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--c); }
+.cal-grid button.pos { --c: var(--up); } .cal-grid button.neg { --c: var(--down); }
+.cal-grid button[aria-pressed="true"] { background: var(--blue); color: #fff; box-shadow: 0 10px 26px var(--glow); } .cal-grid button[aria-pressed="true"]::after { background: #fff; }
+.cal-grid button:disabled { cursor: default; opacity: .4; }
+.cal-foot { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--text-2); }
+.cal-foot i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; } .cal-foot b { margin-left: auto; font: 600 16px var(--display); }
+
+/* the day */
+.day { grid-column: span 12; gap: 6px; }
+.day-head { display: flex; align-items: end; gap: 14px 22px; flex-wrap: wrap; padding-bottom: 18px; }
+.day-head h3 { font: 600 30px/1.2 var(--display); letter-spacing: -.02em; } .day-head p { color: var(--muted); }
+.day-head .sum { margin-left: auto; text-align: right; } .day-head .sum b { display: block; font: 700 34px/1 var(--display); letter-spacing: -.03em; } .day-head .sum span { font-size: 12.5px; color: var(--muted); }
+.streak { display: flex; gap: 4px; padding-bottom: 14px; } .streak i { flex: 1; max-width: 46px; height: 5px; border-radius: 999px; background: var(--c); }
+.row { display: grid; grid-template-columns: 78px 76px 54px minmax(0, 1.5fr) minmax(0, 1fr) 90px; align-items: center; gap: 18px; padding: 16px 0; border-top: 1px solid var(--line); }
+.row time { font: 600 19px var(--display); letter-spacing: -.01em; }
+.side { justify-self: start; padding: 5px 12px; border-radius: 999px; font: 700 12px var(--ui); letter-spacing: .03em; } .side.sell { background: var(--tint-down); color: var(--down); } .side.buy { background: var(--tint-up); color: var(--up); }
+.tfb { font: 600 13px var(--display); color: var(--text-2); }
+.path { display: flex; align-items: center; gap: 12px; font: 500 15px var(--display); color: var(--text); min-width: 0; } .path svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .path small { font: 400 12px var(--ui); color: var(--muted); }
+.how { font-size: 13px; color: var(--text-2); }
+.r { font: 700 20px var(--display); text-align: right; letter-spacing: -.02em; }
+.empty { padding: 44px 0; text-align: center; color: var(--muted); }
+
+/* the totals */
+.totals { grid-column: span 12; flex-direction: row; align-items: center; gap: 18px 40px; flex-wrap: wrap; padding: 22px 28px; }
+.totals div span { display: block; font-size: 12px; color: var(--muted); } .totals div b { font: 600 22px/1.3 var(--display); letter-spacing: -.02em; }
+.totals .tfs { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; } .totals .tfs span { padding: 7px 13px; border-radius: 999px; background: var(--well); border: 1px solid var(--line); font-size: 12.5px; color: var(--text-2); } .totals .tfs b { font: 600 13px var(--display); margin-left: 6px; }
+.note { margin-top: 22px; font-size: 11.5px; color: var(--muted); }
+
+@media (max-width: 1100px) { .now, .cal { grid-column: span 12; } .totals .tfs { margin-left: 0; } }
+@media (max-width: 720px) {
+  .page { padding-block: 12px 30px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .top { flex-wrap: wrap; gap: 10px; } .brand { margin-right: auto; } .menu { order: 3; width: 100%; margin: 0; }
+  .hello { padding: 22px 0 14px; } .hello h1 { font-size: 27px; } .seg { margin-left: 0; width: 100%; } .seg button { flex: 1; min-width: 0; padding-inline: 6px; }
+  .grid { gap: 12px; } .card { padding: 20px; border-radius: 22px; } .now { gap: 20px; }
+  .ring { width: 84px; height: 84px; } .ring b { font-size: 21px; } .tabs .count { display: none; }
+  .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); } .levels div { padding: 14px 0 14px 16px; } .levels div:nth-child(odd) { padding-left: 0; border-left: 0; } .levels div:nth-child(n+3) { border-top: 1px solid var(--line); } .levels b { font-size: 20px; }
+  .result b { font-size: 28px; } .btn { width: 100%; }
+  .cal-grid { gap: 4px; } .cal-grid button { height: 44px; border-radius: 13px; } .cal-head b { font-size: 21px; }
+  .day-head h3 { font-size: 24px; } .day-head .sum { margin-left: 0; text-align: left; } .day-head .sum b { font-size: 28px; }
+  .row { grid-template-columns: 58px auto minmax(0, 1fr) auto; gap: 6px 12px; padding: 14px 0; } .row time { font-size: 17px; } .r { font-size: 18px; }
+  .row .path { grid-column: 1 / -1; grid-row: 2; font-size: 13.5px; } .row .how { display: none; } .row .r { grid-column: 4; grid-row: 1; }
+  .totals { padding: 20px; gap: 14px 28px; }
+}
+</style>
+
+<div class="page">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M4 16l5-5 4 3 7-8M15 6h5v5"/></svg></span>GoldSignal</div>
+    <nav class="menu" aria-label="ម៉ឺនុយ">
+      <a href="#">ទំព័រដើម</a>
+      <a href="#">ក្រាហ្វ និងសញ្ញា</a>
+      <a href="#" aria-current="page">សញ្ញា និងប្រវត្តិ</a>
+      <a href="#">សាក Trend</a>
+      <a href="#">AI Bot</a>
+      <a href="#">ការកំណត់</a>
+    </nav>
+    <span class="live"><i></i>LIVE</span>
+  </header>
+
+  <section class="hello">
+    <div><h1>សញ្ញា និងប្រវត្តិ</h1><p>សញ្ញាដែលកំពុងដើរ និងសញ្ញាដែលបានបិទ តាមថ្ងៃ</p></div>
+    <div class="seg" role="group" aria-label="Timeframe"><button type="button" data-tf="all" aria-pressed="true">ទាំងអស់</button><button type="button" data-tf="5m" aria-pressed="false">5m</button><button type="button" data-tf="15m" aria-pressed="false">15m</button><button type="button" data-tf="1h" aria-pressed="false">1h</button><button type="button" data-tf="4h" aria-pressed="false">4h</button></div>
+  </section>
+
+  <main class="grid">
+    <section class="card now" id="now"></section>
+
+    <section class="card cal">
+      <div class="cal-head"><b id="cal-title"></b><button type="button" id="cal-prev" aria-label="ខែមុន">‹</button><button type="button" id="cal-next" aria-label="ខែក្រោយ">›</button></div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-foot"><span><i style="background:var(--up)"></i>ថ្ងៃចំណេញ</span><span><i style="background:var(--down)"></i>ថ្ងៃខាត</span><b id="cal-sum"></b></div>
+    </section>
+
+    <section class="card day">
+      <div class="day-head" id="day-head"></div>
+      <div class="streak" id="streak" aria-hidden="true"></div>
+      <div id="day-rows"></div>
+    </section>
+
+    <section class="card totals" aria-label="ស្ថិតិសរុប">
+      <div><span>លទ្ធផលសរុប</span><b class="pos">+38R</b></div>
+      <div><span>អត្រាឈ្នះ</span><b>46%</b></div>
+      <div><span>សញ្ញាបិទហើយ</span><b>157</b></div>
+      <div><span>មធ្យមក្នុងមួយសញ្ញា</span><b>+0.24R</b></div>
+      <div class="tfs"><span>5m<b class="pos">+14.75R</b></span><span>15m<b class="pos">+17.25R</b></span><span>1h<b class="pos">+0.75R</b></span><span>4h<b class="pos">+5.25R</b></span></div>
+    </section>
+  </main>
+  <p class="note">នេះជា mockup សម្រាប់ពិនិត្យការរចនា ដែលប្រើលេខពិតពីគេហទំព័រ។ សញ្ញា 4h ជាសញ្ញាពិត; សញ្ញា 5m, 15m និង 1h ដែលមានស្លាក "គំរូ" ត្រូវបានបន្ថែមដើម្បីបង្ហាញពេលមានសញ្ញាច្រើន។ R រាប់តាមផែនការបិទពាក់កណ្តាលត្រង់ TP1 (ដល់ TP2 = +2.25R, ត្រឡប់ចំណុចចូលក្រោយ TP1 = +0.75R, ប៉ះ SL = −1R)។ លទ្ធផលអតីតកាលមិនធានាលទ្ធផលពេលខាងមុខ; មិនមែនជាការណែនាំហិរញ្ញវត្ថុទេ។</p>
+</div>
+
+<script>
+const DATA = [{"t":1777348800000,"x":1777478400000,"tf":"4h","s":"SELL","e":4670.96,"o":4521.25,"res":"tp2","r":2.25},{"t":1777622400000,"x":1777651200000,"tf":"4h","s":"SELL","e":4578.01,"o":4632.71,"res":"sl","r":-1},{"t":1777881600000,"x":1778040000000,"tf":"4h","s":"SELL","e":4579.08,"o":4632.15,"res":"sl","r":-1},{"t":1778544000000,"x":1778572800000,"tf":"4h","s":"BUY","e":4767.6,"o":4711.75,"res":"sl","r":-1},{"t":1778616000000,"x":1778788800000,"tf":"4h","s":"BUY","e":4715.79,"o":4653.92,"res":"sl","r":-1},{"t":1778832000000,"x":1779120000000,"tf":"4h","s":"SELL","e":4570.93,"o":4570.93,"res":"be","r":0.75},{"t":1779192000000,"x":1780056000000,"tf":"4h","s":"SELL","e":4530.8,"o":4530.8,"res":"be","r":0.75},{"t":1780329600000,"x":1780387200000,"tf":"4h","s":"SELL","e":4473.91,"o":4530.62,"res":"sl","r":-1},{"t":1780430400000,"x":1780689600000,"tf":"4h","s":"SELL","e":4487.9,"o":4331.83,"res":"tp2","r":2.25},{"t":1781020800000,"x":1781121600000,"tf":"4h","s":"SELL","e":4272.51,"o":4088.87,"res":"tp2","r":2.25},{"t":1781164800000,"x":1781208000000,"tf":"4h","s":"SELL","e":4104.77,"o":4178.52,"res":"sl","r":-1},{"t":1781726400000,"x":1781755200000,"tf":"4h","s":"SELL","e":4235.55,"o":4300.76,"res":"sl","r":-1},{"t":1781769600000,"x":1782259200000,"tf":"4h","s":"SELL","e":4288.69,"o":4090.36,"res":"tp2","r":2.25},{"t":1782748800000,"x":1782921600000,"tf":"4h","s":"SELL","e":4027.04,"o":4087.06,"res":"sl","r":-1},{"t":1783555200000,"x":1783612800000,"tf":"4h","s":"SELL","e":4076.28,"o":4133.68,"res":"sl","r":-1},{"t":1783641600000,"x":1783900800000,"tf":"4h","s":"BUY","e":4123.55,"o":4072.05,"res":"sl","r":-1},{"t":1783915200000,"x":1784044800000,"tf":"4h","s":"SELL","e":4060.36,"o":4060.36,"res":"be","r":0.75},{"t":1784088000000,"x":1784145600000,"tf":"4h","s":"SELL","e":4031.27,"o":4079.88,"res":"sl","r":-1},{"t":1784174400000,"x":1784548800000,"tf":"4h","s":"SELL","e":4036.07,"o":4036.07,"res":"be","r":0.75},{"t":1784563200000,"x":1784620800000,"tf":"4h","s":"SELL","e":4011.87,"o":4057.87,"res":"sl","r":-1},{"t":1784692800000,"x":1784808000000,"tf":"4h","s":"BUY","e":4130.93,"o":4084.64,"res":"sl","r":-1},{"t":1785139200000,"x":1785211200000,"tf":"4h","s":"BUY","e":4088.91,"o":4046.75,"res":"sl","r":-1},{"t":1785268800000,"x":1785355200000,"tf":"4h","s":"SELL","e":4026.53,"o":4067.97,"res":"sl","r":-1},{"t":1785441600000,"x":1785499200000,"tf":"4h","s":"BUY","e":4112.16,"o":4057.91,"res":"sl","r":-1},{"t":1785542400000,"x":1785859200000,"tf":"4h","s":"SELL","e":4043.81,"o":4089.23,"res":"sl","r":-1},{"t":1785902400000,"x":1785974400000,"tf":"4h","s":"BUY","e":4128.38,"o":4267.87,"res":"tp2","r":2.25},{"t":1786032000000,"x":1786406400000,"tf":"4h","s":"BUY","e":4233.83,"o":4400.02,"res":"tp2","r":2.25},{"t":1786507200000,"x":1786651200000,"tf":"4h","s":"BUY","e":4402.14,"o":4349.04,"res":"sl","r":-1},{"t":1786723200000,"x":1787083200000,"tf":"4h","s":"BUY","e":4391.45,"o":4339.6,"res":"sl","r":-1},{"t":1787155200000,"x":1787572800000,"tf":"4h","s":"BUY","e":4493.66,"o":4664.62,"res":"tp2","r":2.25},{"t":1787630400000,"x":1787832000000,"tf":"4h","s":"BUY","e":4633.84,"o":4573.59,"res":"sl","r":-1},{"t":1788307200000,"x":1788364800000,"tf":"4h","s":"SELL","e":4324.69,"o":4382.93,"res":"sl","r":-1},{"t":1788768000000,"x":1789588800000,"tf":"4h","s":"SELL","e":4406.18,"o":4248.35,"res":"tp2","r":2.25},{"t":1790064000000,"x":1790107200000,"tf":"4h","s":"SELL","e":4301.19,"o":4352.81,"res":"sl","r":-1},{"t":1790150400000,"x":1790582400000,"tf":"4h","s":"SELL","e":4319.71,"o":4168.15,"res":"tp2","r":2.25},{"t":1790683200000,"x":1790769600000,"tf":"4h","s":"SELL","e":4153.43,"o":4201.75,"res":"sl","r":-1},{"t":1790784000000,"x":1790834400000,"tf":"1h","s":"SELL","e":4157.37,"o":4183.07,"res":"sl","r":-1},{"t":1790848800000,"x":1790852400000,"tf":"1h","s":"SELL","e":4154.5,"o":4176.7,"res":"sl","r":-1},{"t":1790874000000,"x":1790917200000,"tf":"1h","s":"SELL","e":4162.29,"o":4188.29,"res":"sl","r":-1},{"t":1790920800000,"x":1790949600000,"tf":"1h","s":"BUY","e":4186.42,"o":4186.42,"res":"be","r":0.75},{"t":1790784000000,"x":1790956800000,"tf":"4h","s":"SELL","e":4157.37,"o":4206.82,"res":"sl","r":-1},{"t":1790960400000,"x":1791288000000,"tf":"1h","s":"SELL","e":4138.74,"o":4172.31,"res":"sl","r":-1},{"t":1791313200000,"x":1791338400000,"tf":"1h","s":"BUY","e":4175.5,"o":4153.4,"res":"sl","r":-1},{"t":1791349200000,"x":1791378000000,"tf":"1h","s":"SELL","e":4135.3,"o":4078.77,"res":"tp2","r":2.25},{"t":1791464400000,"x":1791482400000,"tf":"1h","s":"SELL","e":4118.49,"o":4140.46,"res":"sl","r":-1},{"t":1791216000000,"x":1791532800000,"tf":"4h","s":"SELL","e":4136.77,"o":4185.57,"res":"sl","r":-1},{"t":1791511200000,"x":1791795600000,"tf":"1h","s":"BUY","e":4175.27,"o":4175.27,"res":"be","r":0.75},{"t":1791860400000,"x":1791907200000,"tf":"1h","s":"BUY","e":4179.75,"o":4162.18,"res":"sl","r":-1},{"t":1791914400000,"x":1791921600000,"tf":"1h","s":"SELL","e":4148.6,"o":4165.8,"res":"sl","r":-1},{"t":1791957600000,"x":1791982800000,"tf":"1h","s":"SELL","e":4148.74,"o":4096.28,"res":"tp2","r":2.25},{"t":1792004400000,"x":1792026000000,"tf":"1h","s":"SELL","e":4096.46,"o":4120.41,"res":"sl","r":-1},{"t":1791907200000,"x":1792036800000,"tf":"4h","s":"SELL","e":4159.08,"o":4159.08,"res":"be","r":0.75},{"t":1792090800000,"x":1792159200000,"tf":"1h","s":"BUY","e":4157.66,"o":4157.66,"res":"be","r":0.75},{"t":1792368000000,"x":1792407600000,"tf":"1h","s":"BUY","e":4184.95,"o":4163.69,"res":"sl","r":-1},{"t":1792429200000,"x":1792584000000,"tf":"1h","s":"SELL","e":4140.95,"o":4140.95,"res":"be","r":0.75},{"t":1792609200000,"x":1792612800000,"tf":"1h","s":"SELL","e":4113.3,"o":4133.82,"res":"sl","r":-1},{"t":1792630800000,"x":1792681200000,"tf":"1h","s":"SELL","e":4113.42,"o":4050.73,"res":"tp2","r":2.25},{"t":1792425600000,"x":1792699200000,"tf":"4h","s":"SELL","e":4141.52,"o":4028.95,"res":"tp2","r":2.25},{"t":1793023200000,"x":1793026800000,"tf":"1h","s":"SELL","e":3992.88,"o":4013.59,"res":"sl","r":-1},{"t":1793059200000,"x":1793077200000,"tf":"1h","s":"SELL","e":4005.66,"o":4023.92,"res":"sl","r":-1},{"t":1793080800000,"x":1793106000000,"tf":"1h","s":"SELL","e":4008.69,"o":4028.13,"res":"sl","r":-1},{"t":1792987200000,"x":1793116800000,"tf":"4h","s":"SELL","e":4007.26,"o":4048.57,"res":"sl","r":-1},{"t":1793120400000,"x":1793163600000,"tf":"1h","s":"BUY","e":4059.04,"o":4038.3,"res":"sl","r":-1},{"t":1793217600000,"x":1793228400000,"tf":"1h","s":"BUY","e":4074.91,"o":4051.7,"res":"sl","r":-1},{"t":1793239200000,"x":1793250000000,"tf":"1h","s":"BUY","e":4062.34,"o":4036.39,"res":"sl","r":-1},{"t":1793271600000,"x":1793365200000,"tf":"1h","s":"SELL","e":4031.06,"o":3958.24,"res":"tp2","r":2.25},{"t":1793260800000,"x":1793376000000,"tf":"4h","s":"SELL","e":4022.97,"o":3903.56,"res":"tp2","r":2.25},{"t":1793610000000,"x":1793628000000,"tf":"1h","s":"SELL","e":3897.39,"o":3922.63,"res":"sl","r":-1},{"t":1793592000000,"x":1793635200000,"tf":"4h","s":"SELL","e":3902.14,"o":3946.77,"res":"sl","r":-1},{"t":1793678400000,"x":1793714400000,"tf":"1h","s":"SELL","e":3926.18,"o":3949.82,"res":"sl","r":-1},{"t":1793692800000,"x":1793721600000,"tf":"4h","s":"SELL","e":3906.72,"o":3952.2,"res":"sl","r":-1},{"t":1793736000000,"x":1793757600000,"tf":"1h","s":"SELL","e":3921.09,"o":3944.77,"res":"sl","r":-1},{"t":1793772000000,"x":1793840400000,"tf":"1h","s":"BUY","e":3997.86,"o":4091.15,"res":"tp2","r":2.25},{"t":1793865600000,"x":1793890800000,"tf":"1h","s":"BUY","e":4124.17,"o":4094.32,"res":"sl","r":-1},{"t":1793898000000,"x":1793916000000,"tf":"1h","s":"BUY","e":4127.29,"o":4092.62,"res":"sl","r":-1},{"t":1793991600000,"x":1794308400000,"tf":"1h","s":"BUY","e":4077.4,"o":4077.4,"res":"be","r":0.75},{"t":1794240000000,"x":1794326400000,"tf":"4h","s":"BUY","e":4120.52,"o":4064.98,"res":"sl","r":-1},{"t":1794404700000,"x":1794411000000,"tf":"15m","s":"SELL","e":4032.88,"o":4007.41,"res":"tp2","r":2.25},{"t":1794420000000,"x":1794445200000,"tf":"15m","s":"SELL","e":3993.2,"o":3993.2,"res":"be","r":0.75},{"t":1794326400000,"x":1794470400000,"tf":"1h","s":"SELL","e":4042.4,"o":3961.66,"res":"tp2","r":2.25},{"t":1794448800000,"x":1794472200000,"tf":"15m","s":"SELL","e":3985.39,"o":3952.69,"res":"tp2","r":2.25},{"t":1794483900000,"x":1794490200000,"tf":"15m","s":"SELL","e":3945.16,"o":3911.95,"res":"tp2","r":2.25},{"t":1794499200000,"x":1794528900000,"tf":"15m","s":"SELL","e":3869.92,"o":3888.93,"res":"sl","r":-1},{"t":1794513600000,"x":1794535200000,"tf":"1h","s":"SELL","e":3884.43,"o":3912.77,"res":"sl","r":-1},{"t":1794558600000,"x":1794564900000,"tf":"15m","s":"SELL","e":3893.13,"o":3904.95,"res":"sl","r":-1},{"t":1794566700000,"x":1794577500000,"tf":"15m","s":"SELL","e":3893.23,"o":3904.05,"res":"sl","r":-1},{"t":1794583800000,"x":1794787200000,"tf":"15m","s":"SELL","e":3877.68,"o":3891.77,"res":"sl","r":-1},{"t":1794791700000,"x":1794795300000,"tf":"15m","s":"SELL","e":3872.55,"o":3886.71,"res":"sl","r":-1},{"t":1794456000000,"x":1794816000000,"tf":"4h","s":"SELL","e":3982.86,"o":3840.42,"res":"tp2","r":2.25},{"t":1794797100000,"x":1794840300000,"tf":"15m","s":"SELL","e":3878.9,"o":3878.9,"res":"be","r":0.75},{"t":1794574800000,"x":1794841200000,"tf":"1h","s":"SELL","e":3888.85,"o":3888.85,"res":"be","r":0.75},{"t":1794841200000,"x":1794843000000,"tf":"15m","s":"BUY","e":3878.53,"o":3865.29,"res":"sl","r":-1},{"t":1794844800000,"x":1794882600000,"tf":"15m","s":"SELL","e":3858.86,"o":3872.93,"res":"sl","r":-1},{"t":1794844800000,"x":1794895200000,"tf":"1h","s":"SELL","e":3858.86,"o":3886.33,"res":"sl","r":-1},{"t":1794885300000,"x":1794907800000,"tf":"15m","s":"BUY","e":3873.54,"o":3859.99,"res":"sl","r":-1},{"t":1794911400000,"x":1794916800000,"tf":"15m","s":"SELL","e":3857.43,"o":3867.07,"res":"sl","r":-1},{"t":1794919500000,"x":1794924900000,"tf":"15m","s":"SELL","e":3858.67,"o":3858.67,"res":"be","r":0.75},{"t":1794928500000,"x":1794929400000,"tf":"15m","s":"SELL","e":3856.05,"o":3868.98,"res":"sl","r":-1},{"t":1794913200000,"x":1794931200000,"tf":"1h","s":"SELL","e":3854.12,"o":3875.78,"res":"sl","r":-1},{"t":1794931200000,"x":1794939300000,"tf":"15m","s":"BUY","e":3875.58,"o":3859.48,"res":"sl","r":-1},{"t":1794941100000,"x":1794962700000,"tf":"15m","s":"SELL","e":3858.25,"o":3822.01,"res":"tp2","r":2.25},{"t":1794942000000,"x":1794978000000,"tf":"1h","s":"SELL","e":3855.13,"o":3781.72,"res":"tp2","r":2.25},{"t":1794968100000,"x":1794989700000,"tf":"15m","s":"SELL","e":3802.69,"o":3757.94,"res":"tp2","r":2.25},{"t":1794996900000,"x":1795008600000,"tf":"15m","s":"SELL","e":3773.19,"o":3773.19,"res":"be","r":0.75},{"t":1795014000000,"x":1795057200000,"tf":"15m","s":"SELL","e":3767.0,"o":3718.68,"res":"tp2","r":2.25},{"t":1794996000000,"x":1795060800000,"tf":"1h","s":"SELL","e":3778.83,"o":3702.58,"res":"tp2","r":2.25},{"t":1794945600000,"x":1795060800000,"tf":"4h","s":"SELL","e":3847.22,"o":3704.54,"res":"tp2","r":2.25},{"t":1795080600000,"x":1795103100000,"tf":"15m","s":"SELL","e":3726.84,"o":3685.18,"res":"tp2","r":2.25},{"t":1795115700000,"x":1795124700000,"tf":"15m","s":"SELL","e":3675.08,"o":3629.59,"res":"tp2","r":2.25},{"t":1795082400000,"x":1795125600000,"tf":"1h","s":"SELL","e":3726.18,"o":3641.42,"res":"tp2","r":2.25},{"t":1795131900000,"x":1795140900000,"tf":"15m","s":"SELL","e":3608.38,"o":3550.79,"res":"tp2","r":2.25},{"t":1795144500000,"x":1795146300000,"tf":"15m","s":"SELL","e":3523.52,"o":3552.98,"res":"sl","r":-1},{"t":1795161300000,"x":1795176300000,"tf":"5m","s":"BUY","e":3572.41,"o":3572.41,"res":"be","r":0.75},{"t":1795180500000,"x":1795182900000,"tf":"5m","s":"SELL","e":3571.16,"o":3571.16,"res":"be","r":0.75},{"t":1795185000000,"x":1795187100000,"tf":"5m","s":"SELL","e":3568.63,"o":3580.28,"res":"sl","r":-1},{"t":1795187700000,"x":1795189200000,"tf":"5m","s":"SELL","e":3558.67,"o":3558.67,"res":"be","r":0.75},{"t":1795176900000,"x":1795198500000,"tf":"15m","s":"SELL","e":3573.04,"o":3519.3,"res":"tp2","r":2.25},{"t":1795189500000,"x":1795200600000,"tf":"5m","s":"SELL","e":3553.58,"o":3504.25,"res":"tp2","r":2.25},{"t":1795202100000,"x":1795203900000,"tf":"5m","s":"SELL","e":3518.37,"o":3532.45,"res":"sl","r":-1},{"t":1795104000000,"x":1795204800000,"tf":"4h","s":"SELL","e":3672.84,"o":3512.49,"res":"tp2","r":2.25},{"t":1795204500000,"x":1795211400000,"tf":"5m","s":"SELL","e":3519.2,"o":3532.64,"res":"sl","r":-1},{"t":1795205700000,"x":1795212000000,"tf":"15m","s":"SELL","e":3513.81,"o":3538.46,"res":"sl","r":-1},{"t":1795388700000,"x":1795389000000,"tf":"5m","s":"BUY","e":3576.28,"o":3561.21,"res":"sl","r":-1},{"t":1795161600000,"x":1795392000000,"tf":"1h","s":"SELL","e":3568.15,"o":3568.15,"res":"be","r":0.75},{"t":1795394700000,"x":1795396500000,"tf":"5m","s":"BUY","e":3577.09,"o":3615.25,"res":"tp2","r":2.25},{"t":1795396500000,"x":1795400100000,"tf":"15m","s":"BUY","e":3618.19,"o":3591.73,"res":"sl","r":-1},{"t":1795403100000,"x":1795418100000,"tf":"5m","s":"BUY","e":3594.89,"o":3632.86,"res":"tp2","r":2.25},{"t":1795425300000,"x":1795441200000,"tf":"5m","s":"BUY","e":3617.79,"o":3617.79,"res":"be","r":0.75},{"t":1795403700000,"x":1795444200000,"tf":"15m","s":"BUY","e":3604.01,"o":3679.67,"res":"tp2","r":2.25},{"t":1795392000000,"x":1795449600000,"tf":"4h","s":"SELL","e":3584.22,"o":3651.9,"res":"sl","r":-1},{"t":1795442400000,"x":1795455900000,"tf":"5m","s":"BUY","e":3654.55,"o":3654.55,"res":"be","r":0.75},{"t":1795459200000,"x":1795460100000,"tf":"5m","s":"SELL","e":3646.69,"o":3654.36,"res":"sl","r":-1},{"t":1795462800000,"x":1795479900000,"tf":"5m","s":"SELL","e":3642.38,"o":3642.38,"res":"be","r":0.75},{"t":1795482000000,"x":1795482900000,"tf":"15m","s":"BUY","e":3669.21,"o":3653.1,"res":"sl","r":-1},{"t":1795481100000,"x":1795485600000,"tf":"5m","s":"BUY","e":3657.23,"o":3657.23,"res":"be","r":0.75},{"t":1795482000000,"x":1795492800000,"tf":"1h","s":"BUY","e":3669.21,"o":3633.0,"res":"sl","r":-1},{"t":1795489800000,"x":1795520700000,"tf":"5m","s":"SELL","e":3634.61,"o":3634.61,"res":"be","r":0.75},{"t":1795494600000,"x":1795524300000,"tf":"15m","s":"SELL","e":3626.91,"o":3642.73,"res":"sl","r":-1},{"t":1795524300000,"x":1795525500000,"tf":"5m","s":"BUY","e":3643.49,"o":3635.76,"res":"sl","r":-1},{"t":1795528500000,"x":1795531500000,"tf":"5m","s":"SELL","e":3620.67,"o":3629.92,"res":"sl","r":-1},{"t":1795528800000,"x":1795531500000,"tf":"15m","s":"SELL","e":3615.03,"o":3629.99,"res":"sl","r":-1},{"t":1795532700000,"x":1795533600000,"tf":"5m","s":"SELL","e":3616.18,"o":3583.98,"res":"tp2","r":2.25},{"t":1795532400000,"x":1795536000000,"tf":"15m","s":"SELL","e":3622.17,"o":3575.01,"res":"tp2","r":2.25},{"t":1795552200000,"x":1795563000000,"tf":"15m","s":"SELL","e":3551.46,"o":3565.14,"res":"sl","r":-1},{"t":1795535700000,"x":1795569600000,"tf":"5m","s":"SELL","e":3574.03,"o":3534.57,"res":"tp2","r":2.25},{"t":1795563900000,"x":1795571100000,"tf":"15m","s":"SELL","e":3554.68,"o":3554.68,"res":"be","r":0.75},{"t":1795573800000,"x":1795575300000,"tf":"5m","s":"BUY","e":3565.33,"o":3553.73,"res":"sl","r":-1},{"t":1795510800000,"x":1795586400000,"tf":"1h","s":"SELL","e":3619.16,"o":3523.96,"res":"tp2","r":2.25},{"t":1795578600000,"x":1795586700000,"tf":"5m","s":"SELL","e":3548.95,"o":3521.25,"res":"tp2","r":2.25},{"t":1795587300000,"x":1795595700000,"tf":"5m","s":"SELL","e":3525.21,"o":3534.0,"res":"sl","r":-1},{"t":1795598700000,"x":1795601100000,"tf":"5m","s":"SELL","e":3528.4,"o":3536.45,"res":"sl","r":-1},{"t":1795604700000,"x":1795606800000,"tf":"5m","s":"SELL","e":3528.56,"o":3509.6,"res":"tp2","r":2.25},{"t":1795575600000,"x":1795608000000,"tf":"15m","s":"SELL","e":3550.56,"o":3497.76,"res":"tp2","r":2.25},{"t":1795608000000,"x":1795611600000,"tf":"1h","s":"SELL","e":3490.67,"o":3522.16,"res":"sl","r":-1},{"t":1795612200000,"x":1795614000000,"tf":"5m","s":"SELL","e":3512.37,"o":3478.51,"res":"tp2","r":2.25},{"t":1795612500000,"x":1795617900000,"tf":"15m","s":"SELL","e":3511.95,"o":3459.08,"res":"tp2","r":2.25},{"t":1795619700000,"x":1795624200000,"tf":"5m","s":"SELL","e":3461.84,"o":3461.84,"res":"be","r":0.75}];
+const TZ = 7 * 3600000; // Cambodia time
+const MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+const DAYS = ['ថ្ងៃអាទិត្យ', 'ថ្ងៃច័ន្ទ', 'ថ្ងៃអង្គារ', 'ថ្ងៃពុធ', 'ថ្ងៃព្រហស្បតិ៍', 'ថ្ងៃសុក្រ', 'ថ្ងៃសៅរ៍'];
+const RES = { tp2: ['var(--up)', 'ដល់ TP2'], be: ['var(--blue-2)', 'ត្រឡប់ចំណុចចូលក្រោយ TP1'], sl: ['var(--down)', 'ប៉ះ SL'] };
+const ARROW = '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const kh = (ms) => new Date(ms + TZ);
+const keyOf = (ms) => kh(ms).toISOString().slice(0, 10);
+const pad = (n) => String(n).padStart(2, '0');
+const hm = (ms) => `${pad(kh(ms).getUTCHours())}:${pad(kh(ms).getUTCMinutes())}`;
+const price = (x) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const sr = (x) => `${x >= 0 ? '+' : '−'}${+Math.abs(x).toFixed(2)}R`;
+const $ = (id) => document.getElementById(id);
+
+// ---- the running signals: one tab each, the card shows the one picked
+const RUN = [{"tf":"5m","side":"SELL","dir":-1,"entry":3504.39,"sl":3512.89,"tp1":3491.64,"tp2":3478.89,"risk":8.5,"conf":82,"time":1795618200000,"tp1Hit":false,"sample":true},{"tf":"15m","side":"BUY","dir":1,"entry":3496.39,"sl":3483.89,"tp1":3515.14,"tp2":3533.89,"risk":12.5,"conf":71,"time":1795615500000,"tp1Hit":false,"sample":true},{"tf":"1h","side":"SELL","dir":-1,"entry":3509.59,"sl":3532.8900000000003,"tp1":3474.6400000000003,"tp2":3439.69,"risk":23.3,"conf":76,"time":1795608300000,"tp1Hit":false,"sample":true},{"tf":"4h","side":"SELL","dir":-1,"entry":3569.087,"sl":3637.459523662885,"tp1":3466.528214505672,"tp2":3363.969429011345,"risk":68.37252366288511,"conf":82,"time":1795536000000,"tp1Hit":true}];
+const PRICE = 3499.793;
+const money = (x) => `${x >= 0 ? '+' : '−'}$${price(Math.abs(x))}`;
+const when = (ms) => `${pad(kh(ms).getUTCDate())}/${pad(kh(ms).getUTCMonth() + 1)} ${hm(ms)}`;
+let picked = 0;
+function renderNow() {
+  const el = $('now');
+  if (!RUN.length) {
+    el.className = 'card now';
+    el.innerHTML = '<div class="eyebrow">សញ្ញាកំពុងដើរ</div><div class="call"><div><h2 style="color:var(--text-2)">WAIT</h2><p>ឥឡូវគ្មានសញ្ញាកំពុងដើរទេ។ សញ្ញាថ្មីនឹងបង្ហាញនៅទីនេះ។</p></div></div>';
+    return;
+  }
+  const pnlOf = (a) => (PRICE - a.entry) * a.dir;
+  const a = RUN[picked];
+  const pnl = pnlOf(a);
+  const dist = (p) => `$${price(Math.abs(p - a.entry))}`;
+  const circ = 2 * Math.PI * 44;
+  const tabs = RUN.length > 1
+    ? `<div class="tabs" role="group" aria-label="សញ្ញាកំពុងដើរ">${RUN.map((x, i) => `<button type="button" data-run="${i}" class="${x.side.toLowerCase()}" aria-pressed="${i === picked}"><b>${x.tf}</b><i></i><span>${x.side}</span><em class="${pnlOf(x) >= 0 ? 'pos' : 'neg'}">${sr(pnlOf(x) / x.risk)}</em></button>`).join('')}<span class="count">${RUN.length} សញ្ញាកំពុងដើរ</span></div>`
+    : '';
+  el.className = `card now ${a.side.toLowerCase()}`;
+  el.innerHTML = `
+    <div class="eyebrow">សញ្ញាកំពុងដើរ <span class="tag blue">${a.tf}</span>${a.sample ? '<span class="tag">គំរូ</span>' : ''}<span class="muted right">បើកម៉ោង ${when(a.time)}</span></div>
+    ${tabs}
+    <div class="call">
+      <div><h2>${a.side}</h2><p>${a.side === 'SELL' ? 'លក់ · រំពឹងថាតម្លៃនឹងធ្លាក់' : 'ទិញ · រំពឹងថាតម្លៃនឹងឡើង'}</p></div>
+      <div class="ring" role="img" aria-label="ទំនុកចិត្ត ${a.conf}%"><svg viewBox="0 0 104 104" aria-hidden="true"><circle class="t" cx="52" cy="52" r="44"/><circle class="p" cx="52" cy="52" r="44" stroke-dasharray="${(circ * a.conf / 100).toFixed(1)} ${circ.toFixed(1)}"/></svg><div><b>${a.conf}%</b><span>ទំនុកចិត្ត</span></div></div>
+    </div>
+    <div class="levels">
+      <div class="en"><span><i></i>Entry</span><b>${price(a.entry)}</b><em>ចំណុចចូល</em></div>
+      <div class="sl"><span><i></i>Stop Loss</span><b>${price(a.sl)}</b><em>−${dist(a.sl)}</em></div>
+      <div class="tp"><span><i></i>${a.tp1Hit ? 'TP1 · ដល់ហើយ ✓' : 'TP1'}</span><b>${price(a.tp1)}</b><em>+${dist(a.tp1)}</em></div>
+      <div class="tp"><span><i></i>TP2</span><b>${price(a.tp2)}</b><em>+${dist(a.tp2)}</em></div>
+    </div>
+    <div class="result">
+      <span class="state"><i></i>${a.tp1Hit ? 'ដល់ TP1 ហើយ · SL រំកិលមកចំណុចចូល' : 'កំពុងដើរ'}</span>
+      <b class="${pnl >= 0 ? 'pos' : 'neg'}">${money(pnl)} <span class="tag ${pnl >= 0 ? 'up' : 'down'}" style="vertical-align:middle;font-size:13px">${sr(pnl / a.risk)}</span></b>
+      <a class="btn" href="#">មើលក្រាហ្វ ${a.tf}</a>
+    </div>`;
+}
+
+const latest = DATA.reduce((m, t) => Math.max(m, t.t), 0);
+const state = { tf: 'all', day: keyOf(latest), y: kh(latest).getUTCFullYear(), m: kh(latest).getUTCMonth() };
+
+function render() {
+  const byDay = new Map();
+  for (const t of DATA) {
+    if (state.tf !== 'all' && t.tf !== state.tf) continue;
+    const k = keyOf(t.t);
+    if (!byDay.has(k)) byDay.set(k, []);
+    byDay.get(k).push(t);
+  }
+  // ---- the month
+  $('cal-title').textContent = `${MONTHS[state.m]} ${state.y}`;
+  const lead = (new Date(Date.UTC(state.y, state.m, 1)).getUTCDay() + 6) % 7; // weeks start on Monday
+  const count = new Date(Date.UTC(state.y, state.m + 1, 0)).getUTCDate();
+  let html = ['ច', 'អ', 'ពុ', 'ព្រ', 'សុ', 'ស', 'អា'].map((d) => `<span>${d}</span>`).join('') + '<i></i>'.repeat(lead);
+  let monthNet = 0;
+  let monthN = 0;
+  for (let d = 1; d <= count; d++) {
+    const k = `${state.y}-${pad(state.m + 1)}-${pad(d)}`;
+    const list = byDay.get(k);
+    const net = list ? list.reduce((a, t) => a + t.r, 0) : 0;
+    monthNet += net;
+    monthN += list ? list.length : 0;
+    html += `<button type="button" data-day="${k}" class="${list ? `has ${net >= 0 ? 'pos' : 'neg'}` : ''}" aria-pressed="${k === state.day}" ${list ? '' : 'disabled'}>${d}</button>`;
+  }
+  $('cal-grid').innerHTML = html;
+  $('cal-sum').innerHTML = monthN ? `${monthN} សញ្ញា · <span class="${monthNet >= 0 ? 'pos' : 'neg'}">${sr(monthNet)}</span>` : '';
+  // ---- the day
+  const list = (byDay.get(state.day) ?? []).slice().sort((a, b) => b.t - a.t);
+  const dt = new Date(`${state.day}T00:00:00Z`);
+  const net = list.reduce((a, t) => a + t.r, 0);
+  const wins = list.filter((t) => t.r > 0).length;
+  $('day-head').innerHTML = `<div><h3>${DAYS[dt.getUTCDay()]} ${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()]}</h3><p>${list.length ? `${list.length} សញ្ញា · ឈ្នះ ${wins} · ចាញ់ ${list.length - wins}` : 'គ្មានសញ្ញា'}</p></div>`
+    + (list.length ? `<div class="sum"><b class="${net >= 0 ? 'pos' : 'neg'}">${sr(net)}</b><span>លទ្ធផលនៃថ្ងៃនេះ</span></div>` : '');
+  $('streak').innerHTML = list.slice().reverse().map((t) => `<i style="--c:${RES[t.res][0]}"></i>`).join('');
+  $('day-rows').innerHTML = list.length
+    ? list.map((t) => `<div class="row"><time>${hm(t.t)}</time><span class="side ${t.s.toLowerCase()}">${t.s}</span><span class="tfb">${t.tf}</span><span class="path">${price(t.e)} ${ARROW} ${price(t.o)} <small>បិទ ${hm(t.x)}</small></span><span class="how">${RES[t.res][1]}</span><b class="r ${t.r > 0 ? 'pos' : 'neg'}">${sr(t.r)}</b></div>`).join('')
+    : '<p class="empty">ជ្រើសថ្ងៃដែលមានចំណុចលើប្រតិទិន</p>';
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.run) {
+    picked = Number(b.dataset.run);
+    renderNow();
+    return;
+  }
+  if (b.dataset.day) state.day = b.dataset.day;
+  else if (b.id === 'cal-prev' || b.id === 'cal-next') {
+    const d = new Date(Date.UTC(state.y, state.m + (b.id === 'cal-next' ? 1 : -1), 1));
+    state.y = d.getUTCFullYear();
+    state.m = d.getUTCMonth();
+  } else if (b.dataset.tf) {
+    state.tf = b.dataset.tf;
+    for (const x of b.parentElement.children) x.setAttribute('aria-pressed', String(x === b));
+  } else return;
+  render();
+});
+renderNow();
+render();
+</script>
+</body></html>

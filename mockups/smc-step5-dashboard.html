@@ -1,0 +1,118 @@
+<!doctype html><meta charset="utf-8"><title>SMC Pro 1.0 · Step 5 dashboard mockup</title>
+<style>
+:root{--bg:#060608;--surface:#0F0F14;--raised:#1A1A22;--inset:#0A0A0E;--border:#1F1F27;--border2:#2E2E38;--text:#F4F5F8;--text2:#B3B6C2;--muted:#767A88;--gold:#F0B84A;--up:#14D98A;--down:#FF3A3A;--purple:#A98BFF}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px Inter,'Kantumruy Pro','Khmer Sangam MN',system-ui,sans-serif}
+#app{display:grid;grid-template-columns:1fr 360px;width:1400px;height:800px;border:1px solid var(--border)}
+#main{position:relative;background:var(--surface);display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;gap:18px;height:44px;padding:0 14px;border-bottom:1px solid var(--border)}
+.top b{font-size:15px}.tf{color:var(--muted);font-weight:600}.tf.on{color:var(--gold)}
+.ind{margin-left:8px;color:#4F8CFF;font-weight:700}.ind i{font-style:normal;background:#D6F84C;color:#1C2200;border-radius:6px;padding:0 6px;margin-left:6px}
+#ch{flex:1;min-height:0}
+/* settings popover (Indicators → SMC Pro 1.0 ⚙) */
+.pop{position:absolute;left:250px;top:50px;width:300px;background:var(--raised);border:1px solid var(--border2);border-radius:14px;padding:12px 14px;z-index:9;box-shadow:0 18px 40px rgba(0,0,0,.55)}
+.pop h4{margin:0 0 8px;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:12.5px;color:var(--text2)}
+.row select{background:var(--inset);color:var(--text);border:1px solid var(--border2);border-radius:8px;padding:3px 8px}
+.sw{width:34px;height:19px;border-radius:999px;background:#2E2E38;position:relative;flex:none}.sw::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#9095A3}
+.sw.on{background:linear-gradient(180deg,#FFD883,#E3A43A)}.sw.on::after{left:17px;background:#fff}
+.new{font-size:10px;font-weight:800;color:#1C2200;background:#D6F84C;border-radius:5px;padding:0 5px;margin-left:6px}
+.sep{border-top:1px solid var(--border2);margin:6px 0}
+.arrow{position:absolute;left:560px;top:120px;color:var(--gold);font-weight:700;font-size:12px;z-index:9}
+/* right panel */
+#side{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;min-width:0}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border)}
+.ph b{font-size:13.5px}.ph span{color:var(--muted)}
+.tabs{display:flex;gap:4px;margin:10px 12px;background:var(--inset);border-radius:999px;padding:3px}
+.tabs button{flex:1;border:0;background:none;padding:6px;border-radius:999px;font:600 12.5px inherit;color:var(--muted)}
+.tabs button.on{background:#161719;color:#fff}
+.body{padding:0 12px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.card{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:12px}
+.ch{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ch b{font-size:13.5px}.chip{font:700 11px Inter;color:var(--gold);background:rgba(240,184,74,.14);border-radius:6px;padding:1px 7px}
+.ch .gear{margin-left:auto;color:var(--muted);font-size:14px}.ch .x{color:var(--muted);font-size:13px}
+.lab{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted);text-transform:uppercase;margin:10px 0 6px}
+.tr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tr div{background:var(--inset);border:1px solid var(--border);border-radius:10px;padding:7px 8px}
+.tr small{display:block;color:var(--muted);font-size:11px}.tr strong{font-size:14px}
+.up{color:var(--up)}.dn{color:var(--down)}.gd{color:var(--gold)}
+.grade{margin-top:8px;border-radius:10px;padding:8px 10px;font-size:12.5px;background:rgba(240,184,74,.08);border:1px solid rgba(240,184,74,.25);color:var(--text2)}
+.grade b{color:var(--gold)}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0}.kv span{color:var(--muted)}
+.bd{font:700 11px Inter,'Kantumruy Pro',sans-serif;border-radius:6px;padding:1px 7px}
+.bd.ok{background:rgba(20,217,138,.14);color:var(--up)}.bd.wait{background:rgba(242,194,48,.14);color:#F2C230}.bd.bad{background:rgba(255,58,58,.14);color:#FF6B6B}.bd.n{background:#22222A;color:var(--text2)}
+.ent{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.ent div{background:var(--inset);border-radius:8px;padding:5px 7px}.ent small{display:block;color:var(--muted);font-size:10.5px}.ent b{font-size:12.5px}
+.foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted)}
+.ghost{opacity:.35}
+</style>
+<div id="app">
+  <div id="main">
+    <div class="top"><b>XAUUSD</b><span style="color:var(--up);font-weight:700">3,885.55</span>
+      <span class="tf">1m</span><span class="tf on">3m</span><span class="tf">5m</span><span class="tf">15m</span><span class="tf">1h</span><span class="tf">4h</span>
+      <span class="ind">Indicators<i>7</i></span></div>
+    <div id="ch"></div>
+    <div class="pop">
+      <h4>ការកំណត់ SMC Pro 1.0</h4>
+      <div class="row">BOS<span class="sw on"></span></div>
+      <div class="row">iBOS<span class="sw on"></span></div>
+      <div class="row">FT<span class="sw"></span></div>
+      <div class="row">Supply &amp; Demand<select><option>Candle</option></select></div>
+      <div class="row">Max zones<select><option>6</option></select></div>
+      <div class="row">Sweep (✕ wick / BCC body)<span class="sw on"></span></div>
+      <div class="sep"></div>
+      <div class="row">Signals SC1 / SC2 / SC3<span class="sw on"></span></div>
+      <div class="row"><span>Strong Signals Only ❖<span class="new">ថ្មី</span></span><span class="sw"></span></div>
+      <div class="row"><span>Counter-Trend SC1 ◆<span class="new">ថ្មី</span></span><span class="sw on"></span></div>
+      <div class="row">Entry / SL / TP<span class="sw on"></span></div>
+      <div class="sep"></div>
+      <div class="row">ផ្ទាំង SMC នៅខាងស្តាំ<span class="sw on"></span></div>
+    </div>
+  </div>
+  <div id="side">
+    <div class="ph"><b>XAUUSD · ព័ត៌មាន</b><span>✕</span></div>
+    <div class="tabs"><button class="on">សង្ខេប</button><button>ផ្សារ</button><button>Walls</button><button>Hunt</button></div>
+    <div class="body">
+      <section class="card">
+        <div class="ch"><b>SMC Pro 1.0</b><span class="chip">3m</span><span class="gear">⚙</span><span class="x">✕</span></div>
+        <div class="lab">និន្នាការ (iBOS)</div>
+        <div class="tr">
+          <div><small>HTF · 4H</small><strong class="dn">▼ ចុះ</strong></div>
+          <div><small>MTF · 15m</small><strong class="dn">▼ ចុះ</strong></div>
+          <div><small>LTF · 3m</small><strong class="up">▲ ឡើង</strong></div>
+        </div>
+        <div class="grade">ឥឡូវ: <b>រង់ចាំ</b> — 3m កំពុងឡើងច្រាស 15m (Pullback)។ បើ 3m បែកចុះវិញ = <b>❖ Strong SELL</b></div>
+
+        <div class="lab">Liquidity 15m</div>
+        <div class="kv"><span>Sweep ចុងក្រោយ</span><b>FT Low 3,871.90 · 23:00</b></div>
+        <div class="kv"><span>ស្ថានភាព</span><span class="bd ok">✓ បញ្ជាក់ 00:30 · Safe Mode</span></div>
+        <div class="kv"><span>BCC / RUN</span><b>RUN · FT 3,882.29</b></div>
+
+        <div class="lab">LDD (Last Defender)</div>
+        <div class="kv"><span>Supply · BOS</span><b>4,137.13 – 4,148.65</b></div>
+        <div class="kv"><span>ស្ថានភាព</span><span class="bd ok">Fresh</span></div>
+
+        <div class="lab">Entry ចុងក្រោយ</div>
+        <div class="kv"><b class="dn">SELL SC2 T2 ❖ Strong</b><span>13/11 20:33</span></div>
+        <div class="ent">
+          <div><small>Entry</small><b>3,902.78</b></div>
+          <div><small>SL</small><b class="dn">3,905.20</b></div>
+          <div><small>TP</small><b class="up">3,879.10</b></div>
+          <div><small>RR</small><b class="gd">9.8</b></div>
+        </div>
+        <div class="kv" style="margin-top:6px"><span>លទ្ធផល</span><span class="bd bad">SL ✗ −1R</span></div>
+        <div class="foot">Strong Only: បិទ · SC1: បើក · Zone: Candle</div>
+      </section>
+      <section class="card ghost"><div class="ch"><b>តឡុកនេះ</b></div><div style="height:90px"></div></section>
+    </div>
+  </div>
+</div>
+<script src="lwc.js"></script>
+<script src="data.js"></script>
+<script>
+const D = DATA['3m'], TZ = 7 * 3600;
+const chart = LightweightCharts.createChart(document.getElementById('ch'), { autoSize: true, layout: { background: { color: '#0F0F14' }, textColor: '#B3B6C2', fontSize: 12 }, grid: { vertLines: { color: '#16161d' }, horzLines: { color: '#16161d' } }, rightPriceScale: { borderColor: '#1F1F27' }, timeScale: { borderColor: '#1F1F27', timeVisible: true } });
+const s = chart.addSeries(LightweightCharts.CandlestickSeries, { upColor: '#14D98A', downColor: '#FF3A3A', borderVisible: false, wickUpColor: '#14D98A', wickDownColor: '#FF3A3A' });
+s.setData(D.candles.map((c) => ({ time: c.t / 1000 + TZ, open: c.o, high: c.h, low: c.l, close: c.c })));
+chart.timeScale().fitContent();
+</script>

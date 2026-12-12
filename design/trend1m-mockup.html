@@ -1,0 +1,342 @@
+<title>GoldSignal Trend 1m</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: the AI Bot page as built, with one new row under the account bar — the strategy picker, one card per
+   strategy, the active one lit. Choosing DCA Trend swaps the page's lit card for the basket (the ladder of orders
+   on a price line) and the settings card for DCA's own settings, with the risk sum always in view. */
+:root {
+  color-scheme: dark;
+  --bg: #060608; --card: #0F0F14; --card-2: #15151C; --well: #0A0A0E;
+  --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .16);
+  --text: #F4F5F8; --text-2: #B3B6C2; --muted: #8B8FA0;
+  --blue: #3B6CF6; --blue-2: #86A4FF; --violet: #A66BFF; --warn: #F2C230;
+  --up: #2EBD85; --down: #F6465D;
+  --glow: rgba(59, 108, 246, .34);
+  --tint-up: rgba(46, 189, 133, .14); --tint-down: rgba(246, 70, 93, .14); --tint-blue: rgba(59, 108, 246, .18); --tint-warn: rgba(242, 194, 48, .14);
+  --display: 'Space Grotesk', 'Kantumruy Pro', system-ui, sans-serif;
+  --ui: Inter, 'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 14px/1.55 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--blue-2); outline-offset: 2px; }
+.page { max-width: 1480px; margin: 0 auto; padding-block: 18px 40px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); background: radial-gradient(60% 420px at 50% 0, var(--glow), transparent 72%) no-repeat; display: flex; flex-direction: column; gap: 20px; }
+
+.top { display: flex; align-items: center; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 19px var(--display); letter-spacing: -.02em; }
+.mark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--blue), var(--violet)); box-shadow: 0 8px 24px var(--glow); }
+.mark svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.menu { margin: 0 auto; display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.menu a { padding: 8px 16px; border-radius: 999px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.menu a[aria-current] { background: var(--blue); color: #fff; font-weight: 600; box-shadow: 0 6px 22px var(--glow); }
+.demo { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.seg { display: flex; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.seg button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; background: var(--line); color: var(--text-2); }
+.tag i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tag.up { background: var(--tint-up); color: var(--up); } .tag.down { background: var(--tint-down); color: var(--down); } .tag.blue { background: var(--tint-blue); color: var(--blue-2); } .tag.warn { background: var(--tint-warn); color: var(--warn); }
+.muted { color: var(--muted); } .pos { color: var(--up); } .neg { color: var(--down); } .right { margin-left: auto; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 10px 26px var(--glow); white-space: nowrap; }
+.btn.ghost { background: none; border: 1px solid var(--line-2); box-shadow: none; color: var(--text); }
+.btn.danger { background: none; border: 1px solid rgba(246, 70, 93, .45); box-shadow: none; color: var(--down); }
+.btn.small { min-height: 40px; padding: 0 16px; border-radius: 12px; font-size: 13px; }
+.card { display: flex; flex-direction: column; gap: 18px; padding: 26px; border-radius: 26px; background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); min-width: 0; }
+.eyebrow { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.lit { border-color: var(--line-2); background: radial-gradient(110% 120% at 0 0, var(--halo, var(--glow)), transparent 58%), radial-gradient(70% 90% at 100% 0, rgba(166, 107, 255, .12), transparent 62%), linear-gradient(180deg, var(--card-2), var(--card)); overflow: hidden; }
+.head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .head h3 { font: 600 24px/1.2 var(--display); letter-spacing: -.02em; } .head p { color: var(--muted); font-size: 13px; }
+
+/* the account bar (as built) */
+.bar { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; padding: 18px 24px; border-radius: 24px; background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); }
+.acct { display: flex; align-items: center; gap: 16px; }
+.coin { width: 52px; height: 52px; border-radius: 17px; display: grid; place-items: center; background: var(--tint-blue); flex: none; }
+.coin svg { width: 24px; height: 24px; fill: none; stroke: var(--blue-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.acct small { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 12.5px; color: var(--text-2); }
+.acct b { display: block; font: 700 40px/1.1 var(--display); letter-spacing: -.04em; }
+.stats { display: flex; }
+.stats div { padding: 2px 20px; border-left: 1px solid var(--line); } .stats span { display: block; font-size: 12px; color: var(--muted); } .stats b { font: 600 20px/1.3 var(--display); letter-spacing: -.02em; }
+.ctl { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.state { text-align: right; } .state b { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-weight: 600; } .state span { font-size: 12.5px; color: var(--muted); }
+.state b i { width: 8px; height: 8px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 5px var(--tint-up); }
+
+/* the strategy picker */
+.picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.strat { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, var(--card-2), var(--card)); text-align: left; min-width: 0; }
+.strat:hover { border-color: var(--line-2); }
+.strat[aria-pressed="true"] { border-color: var(--blue); background: radial-gradient(120% 120% at 0 0, rgba(59, 108, 246, .26), transparent 60%), linear-gradient(180deg, var(--card-2), var(--card)); box-shadow: 0 0 0 1px var(--blue), 0 18px 40px rgba(59, 108, 246, .18); }
+.strat .ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--c-tint); flex: none; }
+.strat .ico svg { width: 22px; height: 22px; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.strat .top2 { display: flex; align-items: center; gap: 12px; }
+.strat h3 { font: 600 20px/1.2 var(--display); letter-spacing: -.02em; } .strat .mk { font-size: 12.5px; color: var(--c); font-weight: 600; }
+.strat p { font-size: 13px; color: var(--text-2); }
+.strat .facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.strat .facts span { padding: 5px 11px; border-radius: 999px; background: var(--well); border: 1px solid var(--line); font-size: 12px; color: var(--text-2); }
+.strat .radio { position: absolute; top: 20px; right: 20px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-2); }
+.strat[aria-pressed="true"] .radio { border-color: var(--blue); background: radial-gradient(circle, var(--blue) 0 5px, transparent 6px); }
+.strat.soon { opacity: .6; cursor: default; }
+.pick-note { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.pick-note svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+.span7 { grid-column: span 7; } .span5 { grid-column: span 5; } .span12 { grid-column: span 12; }
+
+/* DCA: the basket */
+.basket { --tone: var(--up); --halo: rgba(46, 189, 133, .2); }
+.call { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.call h2 { font: 700 clamp(56px, 6vw, 80px)/.92 var(--display); letter-spacing: -.05em; color: var(--tone); }
+.call p { color: var(--text-2); margin-top: 8px; }
+.pl { margin-left: auto; text-align: right; } .pl b { display: block; font: 700 44px/1 var(--display); letter-spacing: -.03em; } .pl .tag { margin-top: 8px; }
+.ladder { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 14px; }
+.ladder .rail { position: relative; grid-row: 1 / span 20; }
+.ladder .rail::before { content: ""; position: absolute; left: 50%; top: 14px; bottom: 14px; width: 2px; margin-left: -1px; background: linear-gradient(var(--up), var(--blue-2) 18%, rgba(255, 255, 255, .15) 40%, var(--down)); }
+.rung { position: relative; display: grid; grid-template-columns: 150px 82px 76px minmax(0, 1fr); align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; }
+.rung::before { content: ""; position: absolute; left: -38px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--dot, #2A2A34); border: 3px solid #14141B; box-shadow: 0 0 0 1px var(--line-2); }
+.rung b { font: 600 16px var(--display); } .rung span { font-size: 12.5px; color: var(--muted); } .rung em { font-style: normal; font-size: 12.5px; font-weight: 600; justify-self: end; text-align: right; }
+.rung.tp { --dot: var(--up); background: var(--tint-up); } .rung.tp b, .rung.tp em { color: var(--up); }
+.rung.now { --dot: #fff; background: rgba(255, 255, 255, .08); } .rung.now b { color: #fff; }
+.rung.avg { --dot: var(--blue-2); background: var(--tint-blue); } .rung.avg b, .rung.avg em { color: var(--blue-2); }
+.rung.filled { --dot: var(--blue); } .rung.filled em { color: var(--text); }
+.rung.wait { --dot: #2A2A34; } .rung.wait b { color: var(--text-2); }
+.rung.sl { --dot: var(--down); background: var(--tint-down); } .rung.sl b, .rung.sl em { color: var(--down); }
+.foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
+
+/* DCA: the entry signal */
+.gauge { position: relative; width: 100%; max-width: 360px; margin: 0 auto; }
+.gauge svg { width: 100%; height: auto; display: block; }
+.gauge .read { margin-top: 6px; text-align: center; }
+.gauge .read b { display: block; font: 700 30px/1.1 var(--display); color: var(--up); letter-spacing: -.02em; } .gauge .read span { font-size: 12px; color: var(--muted); }
+.votes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.votes > div { padding: 14px 16px; border-radius: 16px; background: var(--well); border: 1px solid var(--line); }
+.votes b { display: block; font-weight: 600; margin-bottom: 8px; }
+.bar3 { display: flex; height: 8px; gap: 3px; } .bar3 i { border-radius: 999px; } .bar3 .s { background: var(--down); } .bar3 .n { background: #3A3A46; } .bar3 .b { background: var(--up); }
+.votes small { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+.cond { display: flex; flex-direction: column; gap: 4px; }
+.kv { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 13.5px; } .kv span { color: var(--muted); } .kv b { margin-left: auto; text-align: right; font-weight: 600; }
+
+/* DCA: settings */
+.sets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.group { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px; background: var(--well); border: 1px solid var(--line); min-width: 0; }
+.group h4 { margin: 0; display: flex; align-items: center; gap: 10px; font: 600 15px var(--display); }
+.group h4 i { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--tint-blue); color: var(--blue-2); font: normal 700 12px var(--display); }
+.field { display: flex; flex-direction: column; gap: 5px; } .field label { font-size: 12.5px; color: var(--text-2); font-weight: 600; } .field small { font-size: 11.5px; color: var(--muted); }
+.field input { width: 100%; height: 42px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--line-2); background: #121218; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: none; color: var(--text-2); font-size: 12.5px; font-weight: 600; }
+.chips button[aria-pressed="true"] { background: var(--tint-blue); border-color: var(--blue); color: var(--text); }
+.lock { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--warn); font-weight: 600; }
+.risk { display: flex; align-items: center; gap: 16px 28px; flex-wrap: wrap; padding: 18px 20px; border-radius: 18px; border: 1px solid rgba(242, 194, 48, .35); background: var(--tint-warn); }
+.risk .ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: rgba(242, 194, 48, .2); flex: none; }
+.risk .ic svg { width: 20px; height: 20px; fill: none; stroke: var(--warn); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.risk div span { display: block; font-size: 12px; color: var(--text-2); } .risk div b { font: 600 19px var(--display); }
+.risk p { flex-basis: 100%; font-size: 12.5px; color: var(--text-2); }
+.note { font-size: 11.5px; color: var(--muted); }
+[data-strat="ob"] .dca-only, [data-strat="dca"] .ob-only { display: none !important; }
+
+@media (max-width: 1100px) { .span7, .span5 { grid-column: span 12; } .picker { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sets { grid-template-columns: minmax(0, 1fr); } .stats div:first-child { border-left: 0; padding-left: 0; } .ctl { margin-left: 0; } }
+@media (max-width: 720px) {
+  .page { padding-block: 12px 30px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); gap: 12px; }
+  .top { flex-wrap: wrap; gap: 10px; } .brand { margin-right: auto; } .menu { order: 3; width: 100%; margin: 0; }
+  .demo .seg { width: 100%; } .demo .seg button { flex: 1; padding: 0 6px; }
+  .bar { padding: 16px 18px; } .acct b { font-size: 34px; } .stats { width: 100%; } .stats div { flex: 1; padding: 2px 0 2px 12px; } .stats b { font-size: 15px; }
+  .ctl { width: 100%; } .state { text-align: left; margin-right: auto; } .state b { justify-content: flex-start; }
+  .picker { grid-template-columns: minmax(0, 1fr); gap: 12px; } .grid { gap: 12px; } .card { padding: 20px; border-radius: 22px; }
+  .call h2 { font-size: 52px; } .pl b { font-size: 32px; }
+  .rung { grid-template-columns: 1fr auto; gap: 2px 10px; } .rung span:nth-of-type(1) { grid-column: 1; } .rung em { grid-column: 2; grid-row: 1 / span 2; }
+  .votes, .two { grid-template-columns: minmax(0, 1fr); }
+}
+/* Trend 1m: the swing-break strategy. Violet is its colour in the picker; the lit card shows the level the
+   bot waits for (or the open trade's targets), the checks card walks the conditions in order. */
+.t1m { --tone: var(--up); --halo: rgba(166, 107, 255, .24); }
+.rung.trig { --dot: var(--violet); background: rgba(166, 107, 255, .16); } .rung.trig b, .rung.trig em { color: #C9A6FF; }
+.rung.hit { --dot: var(--up); } .rung.hit b { color: var(--up); } .rung.hit em { color: var(--up); }
+.rung.entry { --dot: var(--blue-2); background: var(--tint-blue); } .rung.entry b, .rung.entry em { color: var(--blue-2); }
+.ladder.t .rail::before { background: linear-gradient(var(--up), var(--violet) 30%, rgba(255, 255, 255, .15) 60%, var(--down)); }
+.big { font: 600 clamp(28px, 3vw, 36px)/1.15 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.big em { font-style: normal; color: #C9A6FF; }
+.preview { display: flex; flex-wrap: wrap; gap: 8px; }
+.preview span { padding: 8px 12px; border-radius: 12px; background: var(--well); border: 1px solid var(--line); font-size: 12.5px; color: var(--text-2); }
+.preview span b { font: 600 14px var(--display); margin-left: 4px; } .preview .g b { color: var(--up); } .preview .r b { color: var(--down); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pills span { padding: 5px 11px; border-radius: 999px; background: var(--tint-up); color: var(--up); font-size: 12px; font-weight: 600; }
+.pills span.n { background: var(--line); color: var(--text-2); } .pills span.l { background: var(--tint-down); color: var(--down); }
+.lastbox { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-radius: 18px; background: var(--well); border: 1px solid var(--line); margin-top: auto; }
+.dir { padding: 3px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700; background: var(--tint-up); color: var(--up); }
+
+.steps { display: flex; flex-direction: column; }
+.step { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 0; }
+.step + .step::before { content: ""; position: absolute; left: 16px; top: -12px; height: 24px; width: 2px; background: var(--line-2); }
+.step .ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--tint-up); color: var(--up); font-weight: 700; font-size: 14px; position: relative; z-index: 1; }
+.step.wait .ic { background: rgba(166, 107, 255, .18); color: #C9A6FF; box-shadow: 0 0 0 6px rgba(166, 107, 255, .08); }
+.step b { display: block; font-weight: 600; } .step span { font-size: 12.5px; color: var(--muted); }
+.step em { font-style: normal; font-weight: 600; font-size: 13px; text-align: right; }
+.step.ok em { color: var(--up); } .step.wait em { color: #C9A6FF; }
+.verdict { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 18px; background: rgba(166, 107, 255, .12); border: 1px solid rgba(166, 107, 255, .35); margin-top: auto; }
+.verdict b { font: 600 16px var(--display); } .verdict span { display: block; font-size: 12.5px; color: var(--text-2); }
+.verdict .ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: rgba(166, 107, 255, .22); flex: none; }
+.verdict .ic svg { width: 20px; height: 20px; fill: none; stroke: #C9A6FF; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile { padding: 12px 14px; border-radius: 14px; background: #121218; border: 1px solid var(--line); }
+.tile span { display: block; font-size: 12px; color: var(--muted); } .tile b { font: 600 20px var(--display); }
+.tile.g b { color: var(--up); } .tile.r b { color: var(--down); }
+.sw { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #121218; border: 1px solid var(--line); }
+.sw b { display: block; font-weight: 600; font-size: 13.5px; } .sw span { font-size: 12px; color: var(--muted); }
+.switch { margin-left: auto; flex: none; width: 46px; height: 28px; border-radius: 999px; border: 0; background: #2A2A34; position: relative; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-pressed="true"] { background: var(--blue); } .switch[aria-pressed="true"]::after { transform: translateX(18px); }
+.risk.bad { border-color: rgba(246, 70, 93, .45); background: var(--tint-down); }
+.risk.bad .ic { background: rgba(246, 70, 93, .2); } .risk.bad .ic svg { stroke: var(--down); }
+.risk div b { white-space: nowrap; }
+.mathrow { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
+.mathrow span { padding: 6px 11px; border-radius: 10px; background: rgba(0, 0, 0, .25); font-size: 12.5px; color: var(--text-2); }
+.mathrow span b { font: 600 13.5px var(--display); margin-left: 4px; }
+[data-view="wait"] .open-only, [data-view="open"] .wait-only { display: none !important; }
+@media (max-width: 720px) {
+  .step { grid-template-columns: 34px minmax(0, 1fr); } .step em { grid-column: 2; text-align: left; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+
+<div class="page" id="page" data-view="wait">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M4 16l5-5 4 3 7-8M15 6h5v5"/></svg></span>GoldSignal</div>
+    <nav class="menu" aria-label="ម៉ឺនុយ">
+      <a href="#">ទំព័រដើម</a><a href="#">ក្រាហ្វ និងសញ្ញា</a><a href="#">សញ្ញា និងប្រវត្តិ</a><a href="#" aria-current="page">AI Bot</a><a href="#">ការកំណត់</a>
+    </nav>
+  </header>
+  <div class="demo">មើល mockup៖
+    <div class="seg" role="group" aria-label="ស្ថានភាពក្នុង mockup"><button type="button" data-demo="wait" aria-pressed="true">Trend 1m រង់ចាំ</button><button type="button" data-demo="open" aria-pressed="false">Trend 1m កាន់ trade</button></div>
+  </div>
+
+  <section class="bar" aria-label="គណនី">
+    <div class="acct"><span class="coin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v10a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14h.01"/></svg></span>
+      <div><small>គណនី Exness <span class="tag blue">DEMO</span><span class="tag up"><i></i>ភ្ជាប់ហើយ</span></small><b>$533.04</b></div></div>
+    <div class="stats"><div><span>Equity</span><b>$533.04</b></div><div><span>ចំណេញថ្ងៃនេះ</span><b class="pos">+$2.56</b></div><div><span>ចំណេញសរុប</span><b class="pos">+$32.88</b></div></div>
+    <div class="ctl"><div class="state"><b><i></i><span class="wait-only">កំពុងរកចំណុចចូល</span><span class="open-only">កំពុងកាន់ BUY</span></b><span>Paper · Trend 1m · 0.01 lot × 2</span></div><button type="button" class="btn">ឈប់ bot</button></div>
+  </section>
+
+  <section class="card" aria-label="Strategy">
+    <div class="head"><div><h3>Strategy របស់ bot</h3><p>ជ្រើស strategy មួយតាមលក្ខណៈផ្សារ។ Bot ដើរ strategy តែមួយម្តង។</p></div></div>
+    <div class="picker">
+      <button type="button" class="strat" style="--c: var(--blue-2); --c-tint: var(--tint-blue)">
+        <span class="radio" aria-hidden="true"></span>
+        <div class="top2"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3l2-6 4 12 2-6h5"/></svg></span><div><h3>OB Scalping 1m</h3><span class="mk">សម្រាប់ផ្សារ Ranging</span></div></div>
+        <p>ចូលពេលទៀនទី 3 បំបែក OB លើ 1m។ SL តូច 3–5 លេខ, TP 1R · 2R · 3R។ Trade ញឹក ចេញលឿន។</p>
+        <div class="facts"><span>SL រាល់ trade</span><span>3 position</span><span>SL 3–5</span></div>
+      </button>
+      <button type="button" class="strat" style="--c: var(--up); --c-tint: var(--tint-up)">
+        <span class="radio" aria-hidden="true"></span>
+        <div class="top2"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-5 3 3 8-9"/><path d="M14 7h6v6"/></svg></span><div><h3>DCA Trend</h3><span class="mk">សម្រាប់ផ្សារ Trend · ទិញបន្ថែម</span></div></div>
+        <p>ចូលតាម 26 indicator summary។ ពេលតម្លៃទៅផ្ទុយ ទិញ/លក់បន្ថែមម្តងៗ។ TP គិតពីតម្លៃមធ្យម, មាន SL សរុប។</p>
+        <div class="facts"><span>5 order អតិបរមា</span><span>Summary 1H</span><span>SL សរុប $100</span></div>
+      </button>
+      <button type="button" class="strat" aria-pressed="true" style="--c: #C9A6FF; --c-tint: rgba(166, 107, 255, .18)">
+        <span class="radio" aria-hidden="true"></span>
+        <div class="top2"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 5-7"/><path d="M14 4h6"/><path d="M17 7l3-3"/></svg></span><div><h3>Trend 1m <span class="tag warn" style="vertical-align:3px">ថ្មី</span></h3><span class="mk">សម្រាប់ផ្សារ Trend លឿន</span></div></div>
+        <p>Trend ឡើងយកតែ BUY, trend ចុះយកតែ SELL។ ចូលពេលទៀន 1m បិទបំបែក swing high (low) ចុងក្រោយ។ 2 position។</p>
+        <div class="facts"><span>2 position</span><span>TP 1 · 2</span><span>SL 3</span></div>
+      </button>
+    </div>
+    <div class="pick-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>ប្តូរ strategy បានតែពេល bot ឈប់ ហើយគ្មាន position បើក។ Strategy ថ្មីចាប់ផ្តើមជា Paper សិន។</div>
+  </section>
+
+  <div class="grid">
+    <!-- the lit card: the level it waits for, or the open trade -->
+    <section class="card lit t1m span7" aria-label="Trade">
+      <div class="eyebrow wait-only">Trend 1m <span class="tag"><i></i>គ្មាន trade បើក</span><span class="muted right">Paper</span></div>
+      <div class="wait-only" style="display:flex;flex-direction:column;gap:10px">
+        <h2 class="big">រង់ចាំទៀន 1m បិទលើ <em>3,566.40</em></h2>
+        <p class="muted" style="max-width:60ch">Trend 1m កំពុងឡើង (high ខ្ពស់ជាងមុន និង low ខ្ពស់ជាងមុន) ដូច្នេះ bot យកតែ BUY។ ភ្លាមៗពេលទៀនបិទលើ swing high នេះ វាចូល 2 position។</p>
+      </div>
+      <div class="ladder t wait-only"><div class="rail"></div>
+        <div class="rung trig"><span>Swing high ចុងក្រោយ</span><b>3,566.40</b><span>14:58</span><em>ចូល BUY ពេលទៀនបិទលើ</em></div>
+        <div class="rung now"><span>តម្លៃឥឡូវ</span><b>3,564.90</b><span></span><em>ខ្វះ 1.50 លេខ</em></div>
+        <div class="rung wait"><span>Swing low ចុងក្រោយ</span><b>3,561.20</b><span>15:21</span><em>បិទក្រោម = trend លែងឡើង</em></div>
+      </div>
+      <div class="wait-only" style="display:flex;flex-direction:column;gap:8px">
+        <span class="muted" style="font-size:12.5px">បើចូលត្រង់ប្រហែល 3,566.60៖</span>
+        <div class="preview"><span class="g">TP1<b>3,567.60</b></span><span class="g">TP2<b>3,568.60</b></span><span class="r">SL<b>3,563.60</b></span><span>0.01 lot × 2</span></div>
+      </div>
+      <div class="lastbox wait-only">
+        <div class="eyebrow">Trade ចុងក្រោយ <span class="dir">BUY</span><span class="muted">14:52 → 14:57</span><b class="right pos" style="font:600 18px var(--display)">+$2.56</b></div>
+        <div class="pills"><span>#1 TP1 +$0.78</span><span>#2 TP2 +$1.78</span></div>
+      </div>
+
+      <div class="eyebrow open-only">Trade <span class="tag up"><i></i>កំពុងដើរ</span><span class="tag">Paper</span><span class="muted right">ចូលម៉ោង 15:41</span></div>
+      <div class="call open-only"><div><h2>BUY</h2><p>2 position · 0.01 lot × 2 · Entry 3,566.62</p></div>
+        <div class="pl"><b class="pos">+$1.26</b><span class="tag up">TP1 ✓ · ខ្វះ 1.52 ដល់ TP2</span></div></div>
+      <div class="ladder open-only"><div class="rail"></div>
+        <div class="rung tp"><span>TP2 · position 2</span><b>3,568.62</b><span>+2 លេខ</span><em>+$1.78 បើដល់</em></div>
+        <div class="rung hit"><span>TP1 · position 1</span><b>3,567.62</b><span>+1 លេខ</span><em>បានដល់ ✓ +$0.78</em></div>
+        <div class="rung now"><span>តម្លៃឥឡូវ</span><b>3,567.10</b><span></span><em>+$1.26</em></div>
+        <div class="rung entry"><span>Entry</span><b>3,566.62</b><span>15:41</span><em>ទៀនបិទលើ 3,566.40</em></div>
+        <div class="rung sl"><span>SL</span><b>3,563.62</b><span>−3 លេខ</span><em>−$3.22 position 2</em></div>
+      </div>
+      <div class="foot open-only"><div class="pills"><span>#1 TP1 +$0.78</span><span class="n">#2 កំពុងដើរ</span></div><button type="button" class="btn danger small right">បិទ trade ឥឡូវ</button></div>
+    </section>
+
+    <!-- what the bot checks -->
+    <section class="card span5" aria-label="Bot ពិនិត្យអ្វីខ្លះ">
+      <div class="eyebrow">Bot ពិនិត្យអ្វីខ្លះ មុនចូល <span class="muted right">ទៀនចុងក្រោយ 15:40</span></div>
+      <div class="steps">
+        <div class="step ok"><span class="ic">✓</span><div><b>ម៉ោង trade</b><span>សម្រាក 19:00–24:00</span></div><em>បើក</em></div>
+        <div class="step ok"><span class="ic">✓</span><div><b>ព័ត៌មានធំ</b><span>ព័ត៌មាន USD ក្រហម ±30 នាទី</span></div><em>គ្មាន</em></div>
+        <div class="step ok"><span class="ic">✓</span><div><b>Trend 1m</b><span>HH + HL · swing 3</span></div><em>ឡើង → BUY តែប៉ុណ្ណោះ</em></div>
+        <div class="step ok"><span class="ic">✓</span><div><b>Swing high ចុងក្រោយ</b><span>high ខ្ពស់ជាង 3 ទៀនសងខាង</span></div><em>3,566.40</em></div>
+        <div class="step wait wait-only"><span class="ic">…</span><div><b>ទៀន 1m បិទលើ swing high</b><span>ពិនិត្យរាល់ពេលទៀនបិទ</span></div><em>រង់ចាំ</em></div>
+        <div class="step ok open-only"><span class="ic">✓</span><div><b>ទៀន 1m បិទលើ swing high</b><span>15:40 បិទ 3,566.52</span></div><em>ចូលហើយ</em></div>
+      </div>
+      <div class="verdict"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
+        <div class="wait-only"><b>BUY ពេលទៀន 1m បិទលើ 3,566.40</b><span>SELL បិទ ព្រោះ trend 1m កំពុងឡើង</span></div>
+        <div class="open-only"><b>កំពុងកាន់ trade៖ មិនចូលថ្មីទេ</b><span>ម្តងមួយ trade</span></div></div>
+    </section>
+
+    <!-- settings -->
+    <section class="card span12" aria-label="ការកំណត់ Trend 1m">
+      <div class="head"><div><h3>ការកំណត់ Trend 1m</h3><p>លេខ TP និង SL គិតជាតម្លៃមាស (1 លេខ = $1) ពីចំណុចចូល។</p></div><button type="button" class="btn ghost small right">កែលេខ</button></div>
+      <div class="sets">
+        <div class="group"><h4><i>1</i>Trend និងចំណុចចូល</h4>
+          <div class="field"><label>Trend វាស់ដោយ</label><div class="chips"><button type="button" aria-pressed="true">1m HH + HL</button><button type="button">EMA50 1m</button><button type="button">15m</button><button type="button">1H</button><button type="button">15m + 1H</button></div></div>
+          <div class="field"><label>ទំហំ swing (ទៀនសងខាង)</label><div class="chips"><button type="button">2</button><button type="button" aria-pressed="true">3</button><button type="button">5</button><button type="button">10</button></div><small>លេខធំ = swing ធំ, entry តិច</small></div>
+          <div class="field"><label>ទិស</label><div class="chips"><button type="button" aria-pressed="true">តាម trend (BUY / SELL)</button><button type="button">BUY តែប៉ុណ្ណោះ</button></div></div>
+        </div>
+        <div class="group"><h4><i>2</i>Position</h4>
+          <div class="tiles"><div class="tile"><span>ចំនួន position</span><b>2</b></div><div class="tile"><span>Lot ក្នុងមួយ position</span><b>0.01</b></div>
+            <div class="tile g"><span>TP1 (លេខ)</span><b>1</b></div><div class="tile g"><span>TP2 (លេខ)</span><b>2</b></div><div class="tile r"><span>SL (លេខ)</span><b>3</b></div><div class="tile"><span>Trade ម្តង</span><b>1</b></div></div>
+        </div>
+        <div class="group"><h4><i>3</i>ការពារ</h4>
+          <div class="sw"><div><b>BE ក្រោយ TP1</b><span>រំកិល SL position 2 ទៅ entry + 0.1</span></div><button type="button" class="switch" aria-pressed="false" aria-label="BE ក្រោយ TP1"></button></div>
+          <div class="sw"><div><b>ឈប់ពេលព័ត៌មានធំ</b><span>ប្រើរួមជាមួយ bot</span></div><button type="button" class="switch" aria-pressed="true" aria-label="ឈប់ពេលព័ត៌មានធំ"></button></div>
+          <small class="note">ប្រើរួមជាមួយ bot៖ មិនចូល 19:00–24:00។ SL និង TP ផ្ញើទៅ Exness ជាមួយ order នីមួយៗ។</small>
+        </div>
+      </div>
+      <div class="risk bad">
+        <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span>
+        <div><span>Backtest 6 ខែ · ការកំណត់ខាងលើ</span><b>34 entry / ថ្ងៃ</b></div>
+        <div><span>Entry ដែលចំណេញ</span><b>60%</b></div>
+        <div><span>លទ្ធផល</span><b class="neg">−$2,187</b></div>
+        <div><span>30 ថ្ងៃចុងក្រោយ</span><b class="neg">−$302</b></div>
+        <div class="mathrow"><span>TP1 + TP2<b class="pos">+$2.56</b></span><span>TP1 រួច SL<b class="neg">−$2.44</b></span><span>SL ទាំងពីរ<b class="neg">−$6.44</b></span><span>រួមទាំង spread $0.22 × 2</span></div>
+        <p>SL ម្តង (−$6.44) ស៊ីចំណេញ trade ឈ្នះ 2.5 ដង (+$2.56)។ Backtest មាន entry ចំណេញតែ 60% ដូច្នេះខាត ទោះគ្មាន spread ក៏ខាតដែរ។ ប្រអប់នេះគណនាឡើងវិញរាល់ពេលអ្នកប្តូរការកំណត់។ លទ្ធផលអតីតកាលមិនធានាលទ្ធផលខាងមុខទេ។</p>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+document.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => {
+  document.getElementById('page').dataset.view = b.dataset.demo;
+  document.querySelectorAll('[data-demo]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+}));
+document.querySelectorAll('.chips').forEach((g) => g.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+}));
+document.querySelectorAll('.switch').forEach((s) => s.addEventListener('click', () => s.setAttribute('aria-pressed', String(s.getAttribute('aria-pressed') !== 'true'))));
+</script>

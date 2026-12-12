@@ -1,0 +1,3571 @@
+GOLDSIGNAL - SIGNAL FLOW HANDOFF
+Written 2026-11-25. All numbers below are read from the code and data files as they stand on that date.
+Secrets are not included. Where a key is needed the text says <KEY>.
+
+Words used here
+  R            the risk of a trade: the distance from entry to the first stop. +2R = profit of twice that distance.
+  "closed"     a candle whose time has run out. The newest candle in a list may still be forming.
+  HTF          higher timeframe.
+  dollars      price distance on gold. $1 = a move of 1.00 in the XAUUSD price. At 0.01 lot (1 ounce) a $1 move is $1 of profit or loss.
+
+
+==============================================================================
+1. GOAL
+==============================================================================
+
+A website that runs on one computer (Node.js) and shows a gold chart with BUY / SELL / WAIT signals, in Khmer and English.
+
+Market: gold only.
+  - XAUUSD from the Exness Trader API (the trader's broker), or
+  - XAUUSDT perpetual futures from Binance Futures (public data, no key). This is the default.
+  The source is chosen on the Settings page. One source at a time.
+
+Timeframes of the live signal engine: 5m, 15m, 1h, 4h. The 1d timeframe is loaded only as the higher timeframe of 4h.
+
+The site has four separate signal producers. Only the first one is the "live signal" shown on the main pages:
+  A. Indicator engine      live BUY/SELL/WAIT on 5m, 15m, 1h, 4h. Browser alert + Telegram.
+  B. Trend strategy "T1"   15m breakout with the 1H + 4H trend. Runs as a paper test (no orders). Browser alert + Telegram.
+  C. Strategy 2 (sweep)    1m setups listed on a Review page for the trader to mark take / skip. No alerts.
+  D. Bot rule "OB1"        1m order-block rule used by an auto-trading bot (paper, or an Exness demo account). Not a signal page.
+Strategy 1 (order-block retest) exists as a backtest only.
+
+
+==============================================================================
+2. SIGNAL FLOW (producer A, the indicator engine), from new candle to signal shown
+==============================================================================
+
+ 1. Candles arrive. The server keeps the newest 1000 candles for each of 5m, 15m, 1h, 4h, 1d. Nothing is analysed until every one of these has at least 200 candles.
+
+ 2. A candle closes on 5m, 15m, 1h or 4h. The server runs check(timeframe) for that timeframe.
+    In addition, every 5 seconds it runs the check for all four timeframes, so that an open signal hitting TP or SL in the middle of a candle is noticed.
+
+ 3. check() runs the whole strategy again over all loaded candles of that timeframe (function simulate). It is deterministic: same candles, same trades. There is no stored "position" for the engine; the list of trades is rebuilt each time.
+
+ 4. Indicators, computed on the timeframe's own candles:
+      EMA(20) and EMA(50) of the close
+      RSI(14), Wilder
+      MACD(12, 26, 9): line, signal, histogram
+      Bollinger(20, 2): only the middle line (the 20-candle simple average) is used by the rules
+      ATR(14), Wilder
+    The first 60 candles are skipped (warm-up).
+
+ 5. Four conditions are counted on each candle.
+      Bullish:  EMA20 > EMA50
+                RSI above 52 and below 72
+                MACD histogram above 0 and higher than on the previous candle
+                close above the Bollinger middle line
+      Bearish:  EMA20 < EMA50
+                RSI below 48 and above 28
+                MACD histogram below 0 and lower than on the previous candle
+                close below the Bollinger middle line
+
+ 6. Higher-timeframe trend. Pairs: 5m -> 15m, 15m -> 1h, 1h -> 4h, 4h -> 1d.
+    The same four conditions are counted on the last HTF candle that had fully closed when the signal candle closed (and only once the HTF has 60 candles of warm-up):
+      3 or 4 bullish  -> HTF trend "up"
+      3 or 4 bearish  -> HTF trend "down"
+      otherwise       -> "flat"
+
+ 7. Score = (bullish conditions) - (bearish conditions) + (HTF up: +1, HTF down: -1, flat: 0).
+      score >= +4  -> BUY
+      score <= -4  -> SELL
+      otherwise    -> WAIT
+    In practice BUY means: all 4 bullish and HTF not down, or 3 bullish + 0 bearish + HTF up.
+
+ 8. Entry. A trade opens on a candle when all of these hold:
+      - the candle is closed
+      - the side on this candle is BUY or SELL and differs from the side on the previous candle (the signal has just appeared)
+      - no trade is open on this timeframe
+    While a trade is open no new trade starts on that timeframe. After it closes, a new trade needs the side to change again; the engine does not re-enter a move whose signal has already played out.
+
+ 9. Levels (see section 6): entry = close of the signal candle, stop = 1.5 x ATR(14), TP1 = 1.5R, TP2 = 3R.
+
+10. Confidence shown with a signal = min(93, 45 + |score| x 8 + round(|RSI - 50| / 3)).
+    With no active signal the page shows min(60, 22 + |score| x 9).
+
+11. New-signal detection. Each trade has the id "<timeframe>:<open time of its entry candle>". A trade is announced as new when its id has not been seen before, the timeframe has already been through one check since start-up, and the trade opened within the last 2 candle lengths. A trade whose status changes (open -> tp1 -> tp2 / be / sl) is announced as that change.
+
+12. For every announcement the server:
+      - appends it to data/events.json (newest 500 kept)
+      - pushes it to open browsers over Server-Sent Events (event name "signal")
+      - sends a Telegram message if Telegram is configured and switched on
+      - if AI_AUTO=1 and the event is a new signal, asks Claude for an analysis and pushes it to browsers (event "ai")
+
+13. The browser asks /api/state?interval=<tf> and shows: side, entry / SL / TP1 / TP2, confidence, the list of conditions with pass / fail, the trend of all four timeframes, chart markers, the last 10 signals and win statistics.
+
+
+==============================================================================
+3. STRATEGIES
+==============================================================================
+
+A. INDICATOR ENGINE (live). Files: shared/engine.js, shared/indicators.js, server/signals.js.
+   BUY  : score >= +4 as defined in section 2, on a closed candle, when the previous candle was not BUY.
+   SELL : score <= -4, same way.
+   How many must agree: 5 inputs (4 indicator conditions + higher-timeframe trend), net score of 4 needed.
+
+B. TREND STRATEGY "T1" (paper test, live alerts). Files: shared/trend.js, server/trendpaper.js. Exness 15m candles only.
+   Trend: 1H and 4H candles are built from the 15m candles (4H candles start at 17:00 New York).
+          Up   = last closed 4H close above its EMA50, and on 1H: close > EMA20 > EMA50.
+          Down = the mirror. Anything else = no trade. 60 closed 1H / 4H candles are needed before the trend is trusted.
+   BUY  : trend up, and a 15m candle closes above the highest high of the 48 candles before it (12 hours), being the first candle to do so. Enter at the open of the next 15m candle.
+   SELL : trend down, and a 15m candle closes below the lowest low of the 48 candles before it. Enter at the next open.
+   How many must agree: both trend readings (1H and 4H) plus the breakout. One trade at a time.
+
+C. STRATEGY 2, "sweep + MSS" (Review page only, the trader's own setup). Files: shared/sweep.js, server/setups.js. Exness 1m candles.
+   SELL (BUY is the mirror):
+     0. Big trend down: last closed 1H candle below its EMA50 and last closed 4H candle below its EMA50 (4H candles start 17:00 New York).
+     1. A swing high on the 15m or 30m chart: higher than the 2 candles on each side. It stops counting after 24 hours.
+     2. Sweep: price trades above that high.
+     3. Within 30 minutes: a 1m candle closes back below the swept high and below the last 1m swing low (2 candles each side, looked for up to 120 one-minute candles back) that formed before the sweep high. That close is the MSS.
+     4. Within the next 30 minutes a 1m candle closes inside the fair value gap left by the drop, or inside the order block (the last bullish 1m candle at or before the sweep high, looked for up to 30 candles back). Enter at that close. Cancelled if price makes a new high first.
+     5. Stop $10 from entry. Target 2R = $20.
+   How many must agree: all steps. No alert is sent; setups of the last 30 days are listed for review.
+
+D. BOT RULE "OB1" (auto-trading bot, 1m). Files: shared/ob1m.js, server/bot.js.
+   SELL (BUY is the mirror):
+     1. 1m candle 1 closes bullish.
+     2. 1m candle 2 closes bearish (this candle is the order block).
+     3. During candle 3, the moment the live bid trades below candle 2's low: sell at market. If candle 3 never gets there, no trade.
+   Conditions switched on at the time of writing:
+     - 15m trend: last closed 15m candle below its EMA50 (for a sell). 60 closed 15m candles needed.
+     - 1H trend: last closed 1H candle below its EMA50.
+     - minimum size: distance from the entry level to the far side of candles 1 and 2 at least $3.
+     - Stochastic(14,3,3) turning out of the 20 zone within 5 candles: built, switched OFF.
+   One entry at a time. An entry is 3 positions of 0.01 lot.
+
+E. STRATEGY 1, "order-block retest" (backtest only). File: shared/smc.js, script scripts/strategy1.js.
+   BUY (SELL is the mirror): a 4H (or 1H) candle closes bullish after a bearish candle (the order block). The very next candle trades back at least 50% into that candle's body, turns bullish again, and a 5m market-structure shift or CISD confirms. Enter at that 5m close. Stop $10, target $20. A 1H order block must agree with the latest 4H candle. Not shown live.
+
+F. EMA20 pullback scalp (shared/scalp.js): written, tested, no longer used by anything.
+
+
+==============================================================================
+4. FILTERS
+==============================================================================
+
+Trend filter
+  ADX: not built. No strategy uses ADX.
+  Engine A: EMA20 vs EMA50 is one of the four conditions. The HTF trend adds +1 or -1 to the score; it is not a separate veto.
+  T1: 4H close vs EMA50, and 1H close > EMA20 > EMA50 (or the mirror). Both must agree.
+  Strategy 2: 1H close vs EMA50 and 4H close vs EMA50, both must agree.
+  OB1: 15m close vs EMA50 and 1H close vs EMA50 (each can be switched on or off).
+
+Higher timeframe
+  Engine A: 5m -> 15m, 15m -> 1h, 1h -> 4h, 4h -> 1d. Always the last HTF candle that had already closed.
+
+Order-flow confirmation (delta, CVD, POC, value area, volume)
+  Rules are written (shared/orderflow.js, RULES) and backtested. They are NOT connected to the live signals: server/signals.js calls simulate() without a confirm function.
+
+News filter
+  not built. (The trader stops the bot by hand before news.)
+
+Session hours
+  not built for any live signal. No signal is limited to London / New York / Asia hours.
+  Related code that is not a filter: the volume-profile "day" starts at 22:00 UTC; backtests of Strategy 1 and 2 drop minutes when spot gold is closed (Friday 17:00 to Sunday 18:00 New York).
+
+"Too late" rule
+  Price-distance rule (do not enter if price has already moved X from the signal): not built for engine A.
+  What exists:
+    Engine A: a signal is only announced if its entry candle closed within the last 2 candle lengths. The entry price is always the close of the signal candle.
+    T1: the trade is skipped if, at the next open, the distance from entry to stop is 0.4 x ATR(14) or less.
+    OB1 bot: the trigger lives only during candle 3 (60 seconds). No entry if the spread is above $0.35, if the last quote is older than 5 seconds, or if the distance from the actual fill to the stop is under $0.50.
+
+
+==============================================================================
+5. AI
+==============================================================================
+
+Models: one. Default "claude-opus-5-5" (environment variable CLAUDE_MODEL), called through the official Anthropic SDK (@anthropic-ai/sdk), messages.parse with a structured output schema, max_tokens 16000.
+API key: environment variable ANTHROPIC_API_KEY=<KEY>. Without it the AI part is off and the engine runs alone.
+
+What it is asked: an independent read of one timeframe (trend, momentum, support and resistance, trade or no trade), with a verdict BUY / SELL / WAIT, prices, and a summary in English and Khmer.
+
+How many must agree: none. The AI does not decide or block a signal. Its answer is shown next to the engine's signal. There is no voting between models and no second model.
+Confidence needed: none. The AI returns a 0-100 confidence that is only displayed.
+
+When it is called: when the user presses the button on the chart page (POST /api/ai/analyze), or automatically on each new engine signal when AI_AUTO=1. One answer is cached per (price source, timeframe, last closed candle); the newest 40 are kept.
+
+State: no API key has been set on this installation, so the call has never run against the real API here. Result quality: not measured.
+
+Exact system prompt:
+
+----- BEGIN SYSTEM PROMPT -----
+You are a technical analyst for gold (XAU/USD).
+
+You receive recent candles for one timeframe and its higher timeframe, indicator values, and the verdict of a rule-based engine. Give your own independent read of the chart: trend, momentum, key support and resistance, and whether there is a trade worth taking right now.
+
+Rules:
+- Base everything on the data provided. Do not invent news, fundamentals, or prices that are not in the data.
+- Answer WAIT when the setup is unclear, the timeframes conflict, or price is in the middle of a range. WAIT is a good answer; most candles are not entries.
+- For BUY or SELL give entry, stop_loss, take_profit_1 and take_profit_2 as prices. Put the stop beyond a real structure level, at least 1 x ATR from entry, and keep reward to TP2 at least twice the risk. For WAIT set all four to null.
+- Say whether you agree with the engine, and if not, explain why in the summary.
+- Write for a retail trader: short sentences, concrete prices, no hedging filler.
+- This is analysis, not financial advice; do not promise outcomes.
+----- END SYSTEM PROMPT -----
+
+Exact user message. Parts in <angle brackets> are filled in by the code (server/ai.js, buildPrompt):
+
+----- BEGIN USER MESSAGE TEMPLATE -----
+Symbol: <symbol> (prices from <venue>)
+Timeframe: <interval> (higher timeframe: <htf>)
+Last price: <price>
+
+Indicators at the last closed <interval> candle:
+- EMA20 <value>, EMA50 <value>
+- RSI(14) <value>
+- MACD(12,26,9) line <value>, signal <value>, histogram <value> (previous <value>)
+- Bollinger(20,2) upper <value>, middle <value>, lower <value>
+- ATR(14) <value>
+- Higher-timeframe trend per engine: <up | down | flat>
+
+Rule-based engine verdict: <one of the two lines below>
+    <BUY|SELL> (confidence <n>%), opened at <entry>, stop <sl>, TP1 <tp1>, TP2 <tp2>, status <open|tp1>
+    WAIT (no open signal; <n> of 4 conditions agree)
+Engine rules: entry when at least 4 of 5 conditions agree; stop 1.5 x ATR; TP1 1.5R; TP2 3R.
+
+Last 120 closed <interval> candles:
+close_time_utc,open,high,low,close,volume
+<120 rows, for example: 2026-11-25 09:15,3530.10,3531.40,3529.80,3531.05,812>
+
+Last 60 <htf> candles (the newest may still be forming):
+close_time_utc,open,high,low,close,volume
+<60 rows>
+----- END USER MESSAGE TEMPLATE -----
+
+Answer format the model must fill (JSON schema built with zod):
+  signal              "BUY" | "SELL" | "WAIT"
+  confidence          number, 0-100: how strong the setup is
+  entry               number or null
+  stop_loss           number or null
+  take_profit_1       number or null
+  take_profit_2       number or null
+  agrees_with_engine  true | false
+  summary_en          3-5 sentences, plain English
+  summary_km          the same summary in natural Khmer; common trading terms (EMA, RSI, Support, Stop Loss) stay in English
+  risk_en             one or two sentences: what would invalidate this view
+  risk_km             the same in Khmer
+
+
+==============================================================================
+6. ENTRY, TP, SL
+==============================================================================
+
+A. INDICATOR ENGINE
+   Entry  close of the signal candle.
+   Stop   1.5 x ATR(14) of the signal candle, from the entry.
+   TP1    entry + 1.5 x risk. TP2 entry + 3 x risk.
+   Break-even: when TP1 is touched, the stop moves to the entry. The plan is "close half at TP1, the rest at TP2 or at entry".
+   Results counted as: TP2 reached = +2.25R (0.75 + 1.5); back to entry after TP1 = +0.75R; stop = -1R.
+   Inside one candle the stop is checked first: if a candle touches both the stop and a target, it counts as the stop.
+   Trailing stop: not built. Early close (time limit, opposite signal): not built.
+
+B. T1 TREND
+   Entry  open of the 15m candle after the breakout candle.
+   Stop   2.5 x ATR(14, 15m) from the breakout candle's close.
+   Target none.
+   Trailing: after every closed 15m candle the stop moves to 3 x ATR(14) below that candle's high (above its low for a sell). It never moves back.
+   A gap through the stop fills at the open. Assumed cost in results: $0.30 per trade.
+
+C. STRATEGY 2
+   Entry  close of the 1m candle that closes inside the fair value gap or the order block.
+   Stop   $10. Target $20 (2R). Break-even, trailing: not built.
+
+D. OB1 BOT (settings in use when this was written)
+   Entry  market order when the bid crosses candle 2's low (sell) or high (buy) during candle 3. Buys fill at the ask, sells at the bid.
+   Stop   $0.05 beyond the high of candles 1 and 2 (sell) or below their lows (buy). With the $3 minimum size this is at least about $3.
+   Targets 3 positions, closed at 1R, 2R and 3R (R = distance from the first fill to the stop).
+   Break-even: when the profit reaches 2R the stop of every position still open moves to entry + $0.50.
+           If the broker refuses the change, the bot holds the stop itself and asks the broker again once a minute (up to 10 times).
+   Other settings available but not in use: fixed TP in dollars (with 3 positions they close at 1/3, 2/3 and all of it, for example $1, $2, $3), fixed SL in dollars, break-even trigger in dollars, one position per entry with TP = 3 x risk.
+   Limits: 0.01 lot per position, 100 entries a day, daily loss limit 15R per position slot, one entry at a time.
+   Early close: only the Stop button ("stop and close positions").
+
+E. STRATEGY 1
+   Entry at the confirming 5m close. Stop $10. Target $20.
+
+
+==============================================================================
+7. SCAN TIMING
+==============================================================================
+
+Engine A
+  Entries: on candle close only.
+  Open signals (TP1, TP2, SL): every 5 seconds, using the high and low of the candle that is still forming.
+  How a close is known:
+    Binance  the WebSocket marks each candle as final.
+    Exness   the server polls the last three 5m candles every 2 to 15 seconds (3 x the API's per-request rate limit; 3 seconds when the limit is unknown). A candle counts as closed when a newer one appears. The 15m, 1h, 4h, 1d candles are fetched again when a 5m candle closes, or at least every 60 seconds. A tick stream moves the forming candle between polls.
+  Repeats are blocked by:
+    - the trade id (timeframe + entry candle time): each id is announced once
+    - one open trade per timeframe
+    - the side must change before a new entry
+    - after start-up or a change of price source, the first pass only records existing trades and announces nothing
+    - a trade older than 2 candle lengths is never announced as new
+  The result of a run is cached for 1.5 seconds for page requests.
+
+T1
+  Every 20 seconds the server checks whether a new 15m candle has closed (3 seconds after its end) and, if so, downloads it and runs the strategy again. Between closes, each price update checks whether the running trade's stop was touched.
+  Repeats are blocked by lists of announced entries and exits kept in data/trend-paper.json. A stop move is announced only when the stop has moved by at least max($1, 0.25 x ATR) since the last announcement.
+
+Strategy 2
+  1m candles are refreshed every 60 seconds; the list is rebuilt when the page asks.
+
+OB1 bot
+  At each 1m close the rule arms one trigger (level, direction, stop) that lives for the next 60 seconds. Every price tick is compared with the trigger. The broker is polled every 4 seconds for closed positions. Each order carries an idempotency key built from the candle time, direction and position number, so a retry cannot open a second position.
+
+
+==============================================================================
+8. DATA
+==============================================================================
+
+Price and candles, source 1 (default): Binance Futures, symbol XAUUSDT.
+  History  GET https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT&interval=<tf>&limit=1000
+  Live     wss://fstream.binance.com/market/stream?streams=xauusdt@kline_5m/xauusdt@kline_15m/xauusdt@kline_1h/xauusdt@kline_4h/xauusdt@kline_1d
+  No key needed. Volume is real traded volume (ounces).
+
+Price and candles, source 2: Exness Trader API (docs https://www.exness-api.com/), symbol XAUUSD.
+  Signed REST requests (Ed25519; API key <KEY>, private key <KEY>, gateway address, account number, all entered on the Settings page and stored in data/settings.json).
+  Candles M1, M5, M15, H1, H4, D1. A tick WebSocket gives bid and ask.
+  Volume from Exness is a tick count, not traded volume.
+  Binance and Exness gold prices differ by a few dollars; the trader trades at Exness, so backtests for them use Exness candles.
+
+Order flow / volume: Binance Futures 1m candles of XAUUSDT, 180 days, cached in data/flow-1m.json and kept live over wss://fstream.binance.com/market/ws/xauusdt@kline_1m.
+  Each 1m candle has total volume v and taker-buy volume b.
+  delta = 2b - v. CVD = running sum of delta.
+  Volume profile: $0.50 price steps, one profile per day starting 22:00 UTC. POC = step with most volume. Value area = 70% of the volume around the POC.
+  When the chart shows Exness prices, the Binance levels are shifted by the price gap between the two venues.
+  Used for chart overlays and for backtests of confirmation rules only. Not used by the live signals.
+  Footprint / trade-by-trade data: not built.
+
+History files used by backtests and by T1 / Strategy 2 / the bot: data/exness-1m.json (about 6 months of 1m), data/exness-15m.json (3 years of 15m).
+
+
+==============================================================================
+9. TECH
+==============================================================================
+
+Language   JavaScript (ES modules), Node.js 22 or newer (built on Node 24). No build step. No TypeScript.
+Server     Express 5. Live updates to the browser by Server-Sent Events. WebSocket client: Node's built-in WebSocket and the "ws" package.
+Browser    plain JavaScript modules, TradingView Lightweight Charts 5.
+AI         @anthropic-ai/sdk with zod for the answer format.
+Storage    JSON files in data/. No database.
+Tests      node:test, 109 tests, all passing (npm test).
+Start      npm install, then: node server/index.js   (opens on http://localhost:3000)
+Settings   .env file: ANTHROPIC_API_KEY=<KEY>, CLAUDE_MODEL, AI_AUTO, TELEGRAM_BOT_TOKEN=<KEY>, TELEGRAM_CHAT_ID, PORT, HOST, SYMBOL.
+
+Files
+
+shared/ (used by the server, the browser and the backtests)
+  indicators.js      EMA, RSI, ATR, Bollinger, MACD, Stochastic.
+  engine.js          The indicator engine: conditions, score, entries, TP/SL handling, statistics, the view for the page.
+  orderflow.js       Delta, CVD, volume profile (POC, value area) and the order-flow confirmation rules.
+  trend.js           The T1 trend strategy and its backtest runner.
+  sweep.js           Strategy 2: liquidity levels, sweep, MSS, FVG, order block, simulation.
+  smc.js             Strategy 1, plus helpers: New York day anchor, market-open hours, swing structure.
+  ob1m.js            The OB1 bot rule, its optional conditions, exits, targets and backtest runner.
+  scalp.js           EMA20 pullback scalp rule (not used).
+
+server/
+  index.js           Starts everything; wires candle closes to the engine; routes; pushes events to browsers, Telegram and AI.
+  config.js          Reads .env and holds defaults.
+  market.js          Candle store for every timeframe; Binance feed; switches between Binance and Exness; emits "tick" and "close".
+  exness.js          Exness API client (signed requests, candles, ticks, orders) and the Exness candle feed.
+  signals.js         Runs the engine on live candles, detects new signals and status changes, builds page data.
+  ai.js              The Claude call: prompt, answer format, cache, error handling.
+  telegram.js        Telegram messages for signals and trend events; bot token checks.
+  store.js           JSON files: settings, event log, review answers.
+  orderflow.js       Keeps the Binance 1m volume data live and lines it up with the chart's candles.
+  flowdata.js        Downloads and caches 180 days of Binance 1m candles with taker-buy volume.
+  trendpaper.js      Paper test of T1: keeps Exness 15m history current, reruns the strategy, announces entries, stop moves, exits.
+  setups.js          Keeps Exness 1m history current and builds the Strategy 2 setups for the Review page.
+  bot.js             The auto-trading bot: paper fills or orders on an Exness demo account, break-even, limits, log.
+  auth.js            Password login for visitors who are not on the same computer.
+
+public/
+  index.html         The single page (chart, signals, trend test, review, bot, settings).
+  login.html         Login page for remote visitors.
+  css/app.css        Styles.
+  js/app.js          Page logic, live stream handling, signal cards, settings forms.
+  js/chart.js        The chart, indicator overlays, signal markers, order-flow panes.
+  js/i18n.js         All text in Khmer and English.
+  js/trend.js        Trend test page.
+  js/review.js       Strategy 2 review page.
+  js/setup-chart.js  Small chart used for one setup on the review page.
+  js/bot.js          Bot page.
+
+scripts/ (run by hand; backtests and data downloads)
+  research.js        Engine A backtest, with and without each order-flow rule, 6 months of Binance data.
+  trend.js           Compares 375 trend-strategy candidates on 3 years of Exness 15m data.
+  strategy1.js       Strategy 1 backtest.
+  strategy2.js       Strategy 2 backtest.
+  probe-mss.js       Strategy 2 variations of the MSS level.
+  reviews.js         Measures the trader's take / skip answers.
+  ob1m.js            72 versions of the OB1 rule.
+  ob-edge.js         What each OB1 condition changes.
+  ob-stoch.js        OB1 with Stochastic confirmation.
+  ob-why.js          Explains why the bot did or did not enter in the last minutes.
+  scalp.js, scalp-signals.js, swing.js   Scalp and swing rule tests.
+  spread.js          Measures the live Exness spread.
+  sync.js, sync-exness.js, sync-history.js   Download Binance 1m, Exness 1m, Exness 15m history.
+  data.js            Loads history for the scripts.
+  auth-setup.js      Prints a one-time code for setting the login password.
+
+test/
+  engine, signals, orderflow, smc, sweep, trend, trendpaper, ob1m, bot, exness, auth  (one .test.js file each).
+
+data/ (not in version control; holds secrets)
+  settings.json      Telegram and Exness keys. Do not copy into another project by accident.
+  events.json        Log of live signal events.
+  reviews.json       The trader's take / skip answers.
+  trend-paper.json   Start date and state of the T1 paper test.
+  bot.json           Bot state, settings, trades, log.
+  exness-1m.json, exness-15m.json, flow-1m.json, research.json   History and backtest output.
+
+
+==============================================================================
+10. CODE
+==============================================================================
+
+The full, unedited text of the files that decide a signal follows. They contain no keys.
+Order: indicators, engine, live scanner, AI call, candle source, start-up wiring, Telegram text, then the other strategies.
+Not pasted: server/exness.js (API client and order calls), server/bot.js (order handling for the bot), server/auth.js, the browser files and the scripts. They do not decide a signal. shared/ob1m.js (the bot's entry rule) is pasted.
+
+Files pasted below:
+  shared/indicators.js   indicator maths
+  shared/engine.js       strategy rules of the live engine: conditions, score, entry, TP/SL
+  server/signals.js      scanner: runs the engine on live candles, detects new signals and status changes
+  server/ai.js           AI call: prompt, answer format, cache
+  server/market.js       candle store and Binance feed; emits the "close" event that starts a scan
+  server/index.js        start-up wiring: scan loop, event handling, routes
+  server/config.js       defaults and environment variables
+  server/telegram.js     text of the Telegram alerts
+  shared/orderflow.js    order flow and confirmation rules (not connected to live signals)
+  shared/trend.js        T1 trend strategy
+  server/trendpaper.js   T1 paper test and its alerts
+  shared/smc.js          Strategy 1 and shared helpers (New York day anchor, swings)
+  shared/sweep.js        Strategy 2
+  server/setups.js       Strategy 2 setups for the Review page
+  shared/ob1m.js         OB1, the bot entry rule
+
+##############################################################################
+# FILE: shared/indicators.js
+# indicator maths
+##############################################################################
+// Technical indicators. Pure functions over plain number arrays, shared by the
+// server (signal engine) and the browser (chart overlays).
+
+export function ema(values, period) {
+  const k = 2 / (period + 1);
+  const out = new Array(values.length);
+  let e = values[0];
+  for (let i = 0; i < values.length; i++) {
+    e = i === 0 ? values[0] : values[i] * k + e * (1 - k);
+    out[i] = e;
+  }
+  return out;
+}
+
+// Wilder's RSI.
+export function rsi(closes, period = 14) {
+  const out = new Array(closes.length);
+  out[0] = 50;
+  let gain = 0;
+  let loss = 0;
+  for (let i = 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    const up = Math.max(d, 0);
+    const dn = Math.max(-d, 0);
+    if (i <= period) {
+      gain += up / period;
+      loss += dn / period;
+    } else {
+      gain = (gain * (period - 1) + up) / period;
+      loss = (loss * (period - 1) + dn) / period;
+    }
+    out[i] = loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss);
+  }
+  return out;
+}
+
+// Wilder's ATR.
+export function atr(high, low, close, period = 14) {
+  const out = new Array(close.length);
+  let a = 0;
+  for (let i = 0; i < close.length; i++) {
+    const tr = i === 0
+      ? high[0] - low[0]
+      : Math.max(high[i] - low[i], Math.abs(high[i] - close[i - 1]), Math.abs(low[i] - close[i - 1]));
+    a = i < period ? (a * i + tr) / (i + 1) : (a * (period - 1) + tr) / period;
+    out[i] = a;
+  }
+  return out;
+}
+
+export function bollinger(closes, period = 20, mult = 2) {
+  const n = closes.length;
+  const mid = new Array(n);
+  const upper = new Array(n);
+  const lower = new Array(n);
+  let sum = 0;
+  let sumSq = 0;
+  for (let i = 0; i < n; i++) {
+    sum += closes[i];
+    sumSq += closes[i] * closes[i];
+    if (i >= period) {
+      sum -= closes[i - period];
+      sumSq -= closes[i - period] * closes[i - period];
+    }
+    const len = Math.min(i + 1, period);
+    const m = sum / len;
+    const sd = Math.sqrt(Math.max(sumSq / len - m * m, 0));
+    mid[i] = m;
+    upper[i] = m + mult * sd;
+    lower[i] = m - mult * sd;
+  }
+  return { mid, upper, lower };
+}
+
+export function macd(closes, fast = 12, slow = 26, signalPeriod = 9) {
+  const ef = ema(closes, fast);
+  const es = ema(closes, slow);
+  const line = closes.map((_, i) => ef[i] - es[i]);
+  const signal = ema(line, signalPeriod);
+  const hist = line.map((v, i) => v - signal[i]);
+  return { line, signal, hist };
+}
+
+// Everything the engine and the chart need, from an array of candles
+// ({ t, o, h, l, c, v }).
+// Slow Stochastic: where the close sits in the high-low range of the last
+// `period` candles (0 = at the low, 100 = at the high), smoothed over `smooth`
+// candles (%K), and its `signal`-candle average (%D).
+export function stochastic(high, low, close, period = 14, smooth = 3, signal = 3) {
+  const n = close.length;
+  const raw = new Array(n).fill(50);
+  for (let i = 0; i < n; i++) {
+    let hi = -Infinity;
+    let lo = Infinity;
+    for (let k = Math.max(0, i - period + 1); k <= i; k++) {
+      if (high[k] > hi) hi = high[k];
+      if (low[k] < lo) lo = low[k];
+    }
+    raw[i] = hi > lo ? (100 * (close[i] - lo)) / (hi - lo) : 50;
+  }
+  const sma = (v, len) => {
+    const out = new Array(n);
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      sum += v[i];
+      if (i >= len) sum -= v[i - len];
+      out[i] = sum / Math.min(i + 1, len);
+    }
+    return out;
+  };
+  const k = sma(raw, smooth);
+  return { k, d: sma(k, signal) };
+}
+
+export function computeAll(candles) {
+  const c = candles.map((x) => x.c);
+  const h = candles.map((x) => x.h);
+  const l = candles.map((x) => x.l);
+  return {
+    ema20: ema(c, 20),
+    ema50: ema(c, 50),
+    rsi: rsi(c, 14),
+    atr: atr(h, l, c, 14),
+    bb: bollinger(c, 20, 2),
+    macd: macd(c, 12, 26, 9),
+  };
+}
+# END OF FILE: shared/indicators.js
+
+##############################################################################
+# FILE: shared/engine.js
+# strategy rules of the live engine: conditions, score, entry, TP/SL
+##############################################################################
+// Signal engine. Deterministic: the same candles always give the same signals,
+// so live signals and the backtest come from one code path.
+//
+// A signal needs a score of at least PARAMS.minScore, where
+//   score = (bullish conditions) - (bearish conditions) + higher-timeframe bias
+// Conditions (4): EMA20 vs EMA50, RSI zone, MACD histogram, price vs Bollinger mid.
+// Entries are taken only on a closed candle. Stop = 1.5 x ATR. Half is closed at
+// TP1 (1.5R) and the stop moves to entry; the rest runs to TP2 (3R).
+
+import { computeAll } from './indicators.js';
+
+export const INTERVALS = ['5m', '15m', '1h', '4h'];
+export const HTF = { '5m': '15m', '15m': '1h', '1h': '4h', '4h': '1d' };
+export const INTERVAL_MS = { '5m': 300000, '15m': 900000, '1h': 3600000, '4h': 14400000, '1d': 86400000 };
+
+export const PARAMS = {
+  minScore: 4,
+  slAtr: 1.5,
+  tp1R: 1.5,
+  tp2R: 3,
+  warmup: 60, // bars skipped so the indicators have settled
+};
+
+// R result of a finished trade under the "half at TP1, rest at TP2 or entry" plan.
+export const RESULT_R = { tp2: PARAMS.tp1R / 2 + PARAMS.tp2R / 2, be: PARAMS.tp1R / 2, sl: -1 };
+
+function conditions(ind, candles, k) {
+  const r = ind.rsi[k];
+  const hist = ind.macd.hist[k];
+  const prev = ind.macd.hist[k - 1];
+  const close = candles[k].c;
+  return {
+    bull: [ind.ema20[k] > ind.ema50[k], r > 52 && r < 72, hist > 0 && hist > prev, close > ind.bb.mid[k]],
+    bear: [ind.ema20[k] < ind.ema50[k], r < 48 && r > 28, hist < 0 && hist < prev, close < ind.bb.mid[k]],
+  };
+}
+
+const count = (a) => a.filter(Boolean).length;
+
+// Trend of one timeframe at bar k, from its own four conditions.
+export function trendAt(ind, candles, k) {
+  if (k < 1) return { trend: 'flat', strength: 0 };
+  const x = conditions(ind, candles, k);
+  const nb = count(x.bull);
+  const ns = count(x.bear);
+  if (nb >= 3) return { trend: 'up', strength: nb };
+  if (ns >= 3) return { trend: 'down', strength: ns };
+  return { trend: 'flat', strength: Math.max(nb, ns) };
+}
+
+export function evaluate(ind, candles, k, htfTrend) {
+  const x = conditions(ind, candles, k);
+  const nb = count(x.bull);
+  const ns = count(x.bear);
+  const score = nb - ns + (htfTrend === 'up' ? 1 : htfTrend === 'down' ? -1 : 0);
+  const side = score >= PARAMS.minScore ? 'BUY' : score <= -PARAMS.minScore ? 'SELL' : 'WAIT';
+  return { x, nb, ns, score, side };
+}
+
+function confidence(score, rsiValue, active) {
+  return active
+    ? Math.min(93, 45 + Math.abs(score) * 8 + Math.round(Math.abs(rsiValue - 50) / 3))
+    : Math.min(60, 22 + Math.abs(score) * 9);
+}
+
+// Why the engine says what it says at bar k. Keys are translated in the UI.
+export function reasonsAt(ind, candles, k, htfTrend, htfName, side) {
+  const ev = evaluate(ind, candles, k, htfTrend);
+  const wantUp = side === 'BUY' ? true : side === 'SELL' ? false : ev.nb >= ev.ns;
+  const ck = wantUp ? ev.x.bull : ev.x.bear;
+  const hist = ind.macd.hist[k];
+  const prev = ind.macd.hist[k - 1];
+  return [
+    { key: 'ema', status: ck[0] ? 'pass' : 'fail', above: ind.ema20[k] > ind.ema50[k], ema20: ind.ema20[k], ema50: ind.ema50[k] },
+    { key: 'rsi', status: ck[1] ? 'pass' : 'fail', value: ind.rsi[k] },
+    { key: 'macd', status: ck[2] ? 'pass' : 'fail', positive: hist >= 0, rising: hist > prev },
+    { key: 'bb', status: ck[3] ? 'pass' : 'fail', above: candles[k].c > ind.bb.mid[k], mid: ind.bb.mid[k] },
+    { key: 'htf', status: (wantUp ? htfTrend === 'up' : htfTrend === 'down') ? 'pass' : htfTrend === 'flat' ? 'warn' : 'fail', tf: htfName, trend: htfTrend },
+    { key: 'atr', status: 'info', value: ind.atr[k], mult: PARAMS.slAtr },
+  ];
+}
+
+// For each bar of `candles`, the trend of the higher timeframe as it was known
+// when that bar closed (only higher-timeframe bars that had already closed).
+function htfTrendSeries(candles, tfMs, htfCandles, htfMs) {
+  const out = new Array(candles.length).fill('flat');
+  if (!htfCandles || htfCandles.length < 2) return out;
+  const hInd = computeAll(htfCandles);
+  let j = -1;
+  for (let k = 0; k < candles.length; k++) {
+    const closeTime = candles[k].t + tfMs;
+    while (j + 1 < htfCandles.length && htfCandles[j + 1].t + htfMs <= closeTime) j++;
+    if (j >= PARAMS.warmup) out[k] = trendAt(hInd, htfCandles, j).trend;
+  }
+  return out;
+}
+
+// Runs the strategy over `candles`. The last candle may still be forming:
+// `closedCount` says how many candles are closed. Open trades are managed on
+// every candle (a touched stop is a touched stop), entries only on closed ones.
+// `confirm(k, dir, { entry, tp1 })` can veto an entry (order-flow confirmation).
+// With `confirmWindow` > 0 a vetoed setup may still enter on one of the next
+// candles, as long as the engine keeps pointing the same way.
+export function simulate({ interval, candles, htfCandles, closedCount = candles.length, confirm = null, confirmWindow = 0 }) {
+  const tfMs = INTERVAL_MS[interval];
+  const htfName = HTF[interval];
+  const ind = computeAll(candles);
+  const htf = htfTrendSeries(candles, tfMs, htfCandles, INTERVAL_MS[htfName]);
+  const trades = [];
+  let cur = null;
+  let prevSide = 'WAIT';
+  let pending = null; // a setup waiting for confirmation
+
+  for (let k = Math.min(PARAMS.warmup, candles.length); k < candles.length; k++) {
+    const bar = candles[k];
+    const ev = evaluate(ind, candles, k, htf[k]);
+
+    if (cur && !cur.done) {
+      const up = cur.dir > 0;
+      if (up ? bar.l <= cur.stop : bar.h >= cur.stop) {
+        cur.done = true;
+        cur.exit = cur.stop;
+        cur.exitTime = bar.t + tfMs;
+        cur.exitK = k;
+        cur.res = cur.tp1Hit ? 'be' : 'sl';
+      } else {
+        if (!cur.tp1Hit && (up ? bar.h >= cur.tp1 : bar.l <= cur.tp1)) {
+          cur.tp1Hit = true;
+          cur.stop = cur.entry;
+        }
+        if (up ? bar.h >= cur.tp2 : bar.l <= cur.tp2) {
+          cur.done = true;
+          cur.exit = cur.tp2;
+          cur.exitTime = bar.t + tfMs;
+          cur.exitK = k;
+          cur.res = 'tp2';
+        }
+      }
+      prevSide = ev.side;
+      pending = null;
+      continue;
+    }
+
+    if (ev.side === 'WAIT' || (pending && pending.side !== ev.side)) pending = null;
+    if (ev.side !== 'WAIT' && ev.side !== prevSide) pending = { side: ev.side, until: k + confirmWindow };
+    const dir = ev.side === 'BUY' ? 1 : -1;
+    const risk = PARAMS.slAtr * ind.atr[k];
+    const entry = bar.c;
+    if (k < closedCount && pending && k <= pending.until && (!confirm || confirm(k, dir, { entry, tp1: entry + dir * PARAMS.tp1R * risk }))) {
+      pending = null;
+      cur = {
+        id: `${interval}:${bar.t}`,
+        interval,
+        k,
+        time: bar.t + tfMs, // the moment the entry candle closed
+        side: ev.side,
+        dir,
+        entry,
+        sl: entry - dir * risk,
+        stop: entry - dir * risk,
+        tp1: entry + dir * PARAMS.tp1R * risk,
+        tp2: entry + dir * PARAMS.tp2R * risk,
+        risk,
+        score: ev.score,
+        confidence: confidence(ev.score, ind.rsi[k], true),
+        htfTrend: htf[k],
+        tp1Hit: false,
+        done: false,
+        res: null,
+      };
+      trades.push(cur);
+    }
+    prevSide = ev.side;
+  }
+
+  const lastClosed = Math.max(0, Math.min(closedCount, candles.length) - 1);
+  return { interval, htfName, ind, htf, trades, lastClosed };
+}
+
+export function stats(trades) {
+  const closed = trades.filter((t) => t.done);
+  const wins = closed.filter((t) => t.res !== 'sl').length;
+  const netR = closed.reduce((a, t) => a + RESULT_R[t.res], 0);
+  return {
+    total: closed.length,
+    wins,
+    losses: closed.length - wins,
+    netR,
+    winRate: closed.length ? wins / closed.length : null,
+  };
+}
+
+// The view the dashboard shows for one timeframe.
+export function snapshot(sim, candles) {
+  const { ind, htf, trades, lastClosed, interval, htfName } = sim;
+  const last = trades[trades.length - 1];
+  const active = last && !last.done ? last : null;
+  const k = active ? active.k : lastClosed;
+  const side = active ? active.side : 'WAIT';
+  const ev = candles.length > 1 && k >= 1 ? evaluate(ind, candles, k, htf[k]) : { score: 0, nb: 0, ns: 0, side: 'WAIT' };
+  const price = candles.length ? candles[candles.length - 1].c : null;
+  let support = Infinity;
+  let resistance = -Infinity;
+  for (let i = Math.max(0, candles.length - 40); i < candles.length; i++) {
+    support = Math.min(support, candles[i].l);
+    resistance = Math.max(resistance, candles[i].h);
+  }
+  return {
+    interval,
+    htf: htfName,
+    side,
+    // What the conditions say right now. Can be BUY/SELL while `side` is WAIT:
+    // the engine does not re-enter a move whose signal has already played out.
+    setupSide: active ? active.side : ev.side ?? 'WAIT',
+    active,
+    confidence: active ? active.confidence : confidence(ev.score, ind.rsi[k] ?? 50, false),
+    score: ev.score,
+    agree: Math.max(ev.nb, ev.ns),
+    reasons: k >= 1 ? reasonsAt(ind, candles, k, htf[k], htfName, side) : [],
+    evaluatedAt: candles.length ? candles[k].t + INTERVAL_MS[interval] : null,
+    price,
+    support,
+    resistance,
+    rsi: ind.rsi[lastClosed],
+    atr: ind.atr[lastClosed],
+    trend: trendAt(ind, candles, lastClosed),
+  };
+}
+# END OF FILE: shared/engine.js
+
+##############################################################################
+# FILE: server/signals.js
+# scanner: runs the engine on live candles, detects new signals and status changes
+##############################################################################
+// Runs the engine over live candles, detects new signals and status changes,
+// and builds the dashboard state for each timeframe.
+
+import { EventEmitter } from 'node:events';
+import { HTF, INTERVALS, INTERVAL_MS, RESULT_R, simulate, snapshot, stats } from '../shared/engine.js';
+
+const CACHE_MS = 1500;
+const LIVE = new Set(['open', 'tp1']);
+
+const statusOf = (t) => (t.done ? t.res : t.tp1Hit ? 'tp1' : 'open');
+
+function plain(t) {
+  return {
+    id: t.id, interval: t.interval, time: t.time, side: t.side, dir: t.dir,
+    entry: t.entry, sl: t.sl, tp1: t.tp1, tp2: t.tp2, risk: t.risk,
+    confidence: t.confidence, score: t.score, htfTrend: t.htfTrend,
+    tp1Hit: t.tp1Hit, done: t.done, res: t.res, exit: t.exit ?? null, exitTime: t.exitTime ?? null,
+    status: statusOf(t), r: t.done ? RESULT_R[t.res] : null,
+  };
+}
+
+export class SignalService extends EventEmitter {
+  constructor(market) {
+    super();
+    this.market = market;
+    this.cache = new Map();
+    this.known = new Map(); // trade id -> last seen status
+    this.primed = new Set(); // timeframes whose existing trades are already recorded
+  }
+
+  // The candles came from somewhere else now: forget everything derived from them.
+  reset() {
+    this.cache.clear();
+    this.known.clear();
+    this.primed.clear();
+  }
+
+  sim(interval, fresh = false) {
+    const hit = this.cache.get(interval);
+    if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.sim;
+    const sim = simulate({
+      interval,
+      candles: this.market.get(interval),
+      htfCandles: this.market.get(HTF[interval]),
+      closedCount: this.market.closedCount(interval),
+    });
+    this.cache.set(interval, { sim, at: Date.now() });
+    return sim;
+  }
+
+  // Compare the engine's trades with what we have already seen and emit events.
+  check(interval) {
+    const sim = this.sim(interval, true);
+    const recent = Date.now() - 2 * INTERVAL_MS[interval];
+    const events = [];
+    for (const t of sim.trades) {
+      const status = statusOf(t);
+      const prev = this.known.get(t.id);
+      if (prev === undefined) {
+        // Only a trade that opened on the candle that just closed is news. Older
+        // ones are history recomputed from a sliding window of candles.
+        if (this.primed.has(interval) && t.time >= recent) events.push({ type: 'new', trade: plain(t) });
+      } else if (prev !== status && LIVE.has(prev)) {
+        events.push({ type: status, trade: plain(t) });
+      }
+      this.known.set(t.id, status);
+    }
+    this.primed.add(interval);
+    for (const e of events) {
+      e.at = Date.now();
+      this.emit('event', e);
+    }
+    return events;
+  }
+
+  checkAll() {
+    for (const interval of INTERVALS) this.check(interval);
+  }
+
+  marketStats() {
+    const m5 = this.market.get('5m');
+    if (!m5.length) return null;
+    const day = m5.slice(-288);
+    let high = -Infinity;
+    let low = Infinity;
+    let volume = 0;
+    for (const c of day) {
+      high = Math.max(high, c.h);
+      low = Math.min(low, c.l);
+      volume += c.v;
+    }
+    const price = m5[m5.length - 1].c;
+    const open = day[0].o;
+    return { price, high, low, volume, change: price - open, changePct: ((price - open) / open) * 100 };
+  }
+
+  // Every timeframe at once, for the Signals page.
+  overview() {
+    const running = [];
+    const closed = [];
+    const byInterval = {};
+    const all = [];
+    for (const tf of INTERVALS) {
+      const sim = this.sim(tf);
+      byInterval[tf] = { ...stats(sim.trades), candles: this.market.get(tf).length, since: this.market.get(tf)[0]?.t ?? null };
+      for (const t of sim.trades) {
+        all.push(t);
+        (t.done ? closed : running).push(plain(t));
+      }
+    }
+    running.sort((a, b) => b.time - a.time);
+    closed.sort((a, b) => (b.exitTime ?? b.time) - (a.exitTime ?? a.time));
+    return { running, history: closed, stats: { all: stats(all), ...byInterval }, market: this.marketStats(), connected: this.market.connected };
+  }
+
+  state(interval) {
+    const sim = this.sim(interval);
+    const candles = this.market.get(interval);
+    const snap = snapshot(sim, candles);
+    const history = [];
+    const mtf = [];
+    for (const tf of INTERVALS) {
+      const s = tf === interval ? sim : this.sim(tf);
+      const view = tf === interval ? snap : snapshot(s, this.market.get(tf));
+      mtf.push({ interval: tf, trend: view.trend.trend, strength: view.trend.strength, side: view.side });
+      for (const t of s.trades) history.push(plain(t));
+    }
+    history.sort((a, b) => b.time - a.time);
+    return {
+      interval,
+      htf: snap.htf,
+      side: snap.side,
+      setupSide: snap.setupSide,
+      active: snap.active ? plain(snap.active) : null,
+      confidence: snap.confidence,
+      score: snap.score,
+      agree: snap.agree,
+      reasons: snap.reasons,
+      evaluatedAt: snap.evaluatedAt,
+      support: snap.support,
+      resistance: snap.resistance,
+      rsi: snap.rsi,
+      atr: snap.atr,
+      mtf,
+      trades: sim.trades.map(plain), // this timeframe, for chart markers
+      history: history.slice(0, 10),
+      stats: { ...stats(sim.trades), candles: candles.length, since: candles[0]?.t ?? null },
+      market: this.marketStats(),
+      connected: this.market.connected,
+    };
+  }
+}
+# END OF FILE: server/signals.js
+
+##############################################################################
+# FILE: server/ai.js
+# AI call: prompt, answer format, cache
+##############################################################################
+// Optional Claude analysis. Claude reads the same candles and indicators as the
+// engine and gives its own verdict plus a written explanation in Khmer and English.
+
+import Anthropic from '@anthropic-ai/sdk';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { z } from 'zod';
+import { config } from './config.js';
+import { HTF, INTERVAL_MS, PARAMS } from '../shared/engine.js';
+
+const Analysis = z.object({
+  signal: z.enum(['BUY', 'SELL', 'WAIT']),
+  confidence: z.number().describe('0-100: how strong the setup is'),
+  entry: z.number().nullable(),
+  stop_loss: z.number().nullable(),
+  take_profit_1: z.number().nullable(),
+  take_profit_2: z.number().nullable(),
+  agrees_with_engine: z.boolean(),
+  summary_en: z.string().describe('3-5 sentences, plain English'),
+  summary_km: z.string().describe('The same summary in natural Khmer; keep common trading terms (EMA, RSI, Support, Stop Loss) in English'),
+  risk_en: z.string().describe('One or two sentences: what would invalidate this view'),
+  risk_km: z.string(),
+});
+
+const SYSTEM = `You are a technical analyst for gold (XAU/USD).
+
+You receive recent candles for one timeframe and its higher timeframe, indicator values, and the verdict of a rule-based engine. Give your own independent read of the chart: trend, momentum, key support and resistance, and whether there is a trade worth taking right now.
+
+Rules:
+- Base everything on the data provided. Do not invent news, fundamentals, or prices that are not in the data.
+- Answer WAIT when the setup is unclear, the timeframes conflict, or price is in the middle of a range. WAIT is a good answer; most candles are not entries.
+- For BUY or SELL give entry, stop_loss, take_profit_1 and take_profit_2 as prices. Put the stop beyond a real structure level, at least 1 x ATR from entry, and keep reward to TP2 at least twice the risk. For WAIT set all four to null.
+- Say whether you agree with the engine, and if not, explain why in the summary.
+- Write for a retail trader: short sentences, concrete prices, no hedging filler.
+- This is analysis, not financial advice; do not promise outcomes.`;
+
+const num = (x, d = 2) => (x == null || Number.isNaN(x) ? 'n/a' : x.toFixed(d));
+
+function candleTable(candles, tfMs, count) {
+  const rows = candles.slice(-count).map((c) => {
+    const time = new Date(c.t + tfMs).toISOString().slice(0, 16).replace('T', ' ');
+    return `${time},${num(c.o)},${num(c.h)},${num(c.l)},${num(c.c)},${Math.round(c.v)}`;
+  });
+  return ['close_time_utc,open,high,low,close,volume', ...rows].join('\n');
+}
+
+function buildPrompt({ interval, candles, htfCandles, sim, state, market }) {
+  const k = sim.lastClosed;
+  const ind = sim.ind;
+  const htf = HTF[interval];
+  const closed = candles.slice(0, k + 1);
+  const engine = state.active
+    ? `${state.side} (confidence ${state.confidence}%), opened at ${num(state.active.entry)}, stop ${num(state.active.sl)}, TP1 ${num(state.active.tp1)}, TP2 ${num(state.active.tp2)}, status ${state.active.status}`
+    : `WAIT (no open signal; ${state.agree} of 4 conditions agree)`;
+  return `Symbol: ${market.meta.symbol} (prices from ${market.meta.venue})
+Timeframe: ${interval} (higher timeframe: ${htf})
+Last price: ${num(state.market?.price)}
+
+Indicators at the last closed ${interval} candle:
+- EMA20 ${num(ind.ema20[k])}, EMA50 ${num(ind.ema50[k])}
+- RSI(14) ${num(ind.rsi[k], 1)}
+- MACD(12,26,9) line ${num(ind.macd.line[k])}, signal ${num(ind.macd.signal[k])}, histogram ${num(ind.macd.hist[k])} (previous ${num(ind.macd.hist[k - 1])})
+- Bollinger(20,2) upper ${num(ind.bb.upper[k])}, middle ${num(ind.bb.mid[k])}, lower ${num(ind.bb.lower[k])}
+- ATR(14) ${num(ind.atr[k])}
+- Higher-timeframe trend per engine: ${sim.htf[k]}
+
+Rule-based engine verdict: ${engine}
+Engine rules: entry when at least ${PARAMS.minScore} of 5 conditions agree; stop ${PARAMS.slAtr} x ATR; TP1 ${PARAMS.tp1R}R; TP2 ${PARAMS.tp2R}R.
+
+Last 120 closed ${interval} candles:
+${candleTable(closed, INTERVAL_MS[interval], 120)}
+
+Last 60 ${htf} candles (the newest may still be forming):
+${candleTable(htfCandles, INTERVAL_MS[htf], 60)}`;
+}
+
+export class AiError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+const cache = new Map();
+let client;
+
+export async function analyze({ interval, market, signals }) {
+  if (!config.aiEnabled) throw new AiError('no_key', 'ANTHROPIC_API_KEY is not set');
+  const sim = signals.sim(interval, true);
+  const candles = market.get(interval);
+  const key = `${market.source}:${interval}:${candles[sim.lastClosed]?.t}`;
+  if (cache.has(key)) return cache.get(key);
+
+  client ??= new Anthropic();
+  const state = signals.state(interval);
+  let response;
+  try {
+    response = await client.messages.parse({
+      model: config.aiModel,
+      max_tokens: 16000,
+      system: SYSTEM,
+      messages: [{ role: 'user', content: buildPrompt({ interval, candles, htfCandles: market.get(HTF[interval]), sim, state, market }) }],
+      output_config: { format: zodOutputFormat(Analysis) },
+    });
+  } catch (err) {
+    if (err instanceof Anthropic.AuthenticationError) throw new AiError('bad_key', 'The Claude API key was rejected');
+    if (err instanceof Anthropic.RateLimitError) throw new AiError('rate_limited', 'Claude API rate limit reached');
+    if (err instanceof Anthropic.APIConnectionError) throw new AiError('network', 'Could not reach the Claude API');
+    if (err instanceof Anthropic.APIError) throw new AiError('api_error', `Claude API error ${err.status}: ${err.message}`);
+    throw err;
+  }
+  if (response.stop_reason === 'refusal') throw new AiError('refused', 'Claude declined to analyze this request');
+  if (!response.parsed_output) throw new AiError('bad_output', 'Claude returned an answer that could not be read');
+
+  const out = response.parsed_output;
+  const result = {
+    ...out,
+    confidence: Math.max(0, Math.min(100, Math.round(out.confidence))),
+    interval,
+    model: response.model,
+    at: Date.now(),
+    candleTime: candles[sim.lastClosed].t + INTERVAL_MS[interval],
+  };
+  cache.set(key, result);
+  if (cache.size > 40) cache.delete(cache.keys().next().value);
+  return result;
+}
+
+// Latest cached analysis for a timeframe, if any (no API call).
+export function cached(interval, source) {
+  let latest = null;
+  for (const [key, value] of cache) if (key.startsWith(`${source}:${interval}:`)) latest = value;
+  return latest;
+}
+# END OF FILE: server/ai.js
+
+##############################################################################
+# FILE: server/market.js
+# candle store and Binance feed; emits the "close" event that starts a scan
+##############################################################################
+// Holds the candles for every timeframe and gets them from one price source at
+// a time: Binance Futures (public, no key) or the Exness API (your broker).
+
+import { EventEmitter } from 'node:events';
+import { config } from './config.js';
+import { ExnessFeed } from './exness.js';
+import { INTERVAL_MS } from '../shared/engine.js';
+
+export const STREAM_INTERVALS = ['5m', '15m', '1h', '4h', '1d'];
+export const SOURCES = ['binance', 'exness'];
+const MIN_CANDLES = 200;
+const STALE_MS = 45000;
+
+// Binance: REST for history, one WebSocket for live candles.
+class BinanceFeed {
+  constructor(market) {
+    this.market = market;
+    this.retry = 0;
+    this.stopped = false;
+    this.lastMessageAt = 0;
+  }
+
+  async fetchKlines(interval) {
+    const url = `${config.restBase}/fapi/v1/klines?symbol=${config.symbol}&interval=${interval}&limit=${config.history}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error(`Binance ${interval} klines: HTTP ${res.status}`);
+    return (await res.json()).map((r) => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] }));
+  }
+
+  async loadHistory() {
+    const lists = await Promise.all(STREAM_INTERVALS.map((i) => this.fetchKlines(i)));
+    if (this.stopped) return;
+    STREAM_INTERVALS.forEach((interval, n) => this.market.replace(interval, lists[n]));
+  }
+
+  async start() {
+    await this.loadHistory();
+    if (this.stopped) return;
+    this.connect();
+    this.watchdog = setInterval(() => {
+      if (this.market.connected && Date.now() - this.lastMessageAt > STALE_MS) {
+        console.warn('[binance] stream went quiet, reconnecting');
+        this.ws?.close();
+      }
+    }, 10000);
+  }
+
+  stop() {
+    this.stopped = true;
+    clearInterval(this.watchdog);
+    clearTimeout(this.timer);
+    this.ws?.close();
+  }
+
+  connect() {
+    const s = config.symbol.toLowerCase();
+    const ws = new WebSocket(`${config.wsBase}/stream?streams=${STREAM_INTERVALS.map((i) => `${s}@kline_${i}`).join('/')}`);
+    this.ws = ws;
+    ws.onopen = async () => {
+      this.lastMessageAt = Date.now();
+      // Candles may have closed while we were disconnected: refill before going live.
+      if (this.retry > 0) await this.loadHistory().catch((err) => console.warn('[binance] refill failed:', err.message));
+      if (this.stopped) return;
+      this.retry = 0;
+      this.market.setConnected(true);
+      console.log('[binance] live stream connected');
+    };
+    ws.onmessage = (msg) => {
+      this.lastMessageAt = Date.now();
+      let k;
+      try {
+        k = JSON.parse(msg.data).data?.k;
+      } catch {
+        return;
+      }
+      if (k) this.market.apply(k.i, { t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v }, k.x);
+    };
+    ws.onerror = () => {};
+    ws.onclose = () => {
+      if (this.stopped) return;
+      this.market.setConnected(false);
+      const delay = Math.min(30000, 1000 * 2 ** this.retry++);
+      console.warn(`[binance] stream closed, retrying in ${delay / 1000}s`);
+      this.timer = setTimeout(() => this.connect(), delay);
+    };
+  }
+}
+
+const META = {
+  binance: () => ({ symbol: config.symbol, venue: 'Binance Futures', volumeUnit: 'oz' }),
+  exness: (creds) => ({ symbol: creds?.instrument || 'XAUUSD', venue: 'Exness', volumeUnit: 'ticks' }),
+};
+
+export class Market extends EventEmitter {
+  constructor() {
+    super();
+    this.candles = new Map(STREAM_INTERVALS.map((i) => [i, []]));
+    this.connected = false;
+    this.source = 'binance';
+    this.meta = META.binance();
+    this.error = null;
+    this.feed = null;
+    this.generation = 0;
+  }
+
+  // Switch price source. Never throws: a failure is kept in `this.error` and,
+  // unless the credentials themselves are wrong, retried every 30 seconds.
+  async use(source, creds) {
+    const gen = ++this.generation;
+    clearTimeout(this.retryTimer);
+    this.feed?.stop();
+    this.feed = null;
+    for (const i of STREAM_INTERVALS) this.candles.set(i, []);
+    this.source = source;
+    this.meta = META[source](creds);
+    this.error = null;
+    this.setConnected(false);
+    this.emit('reset');
+    try {
+      const feed = source === 'exness' ? new ExnessFeed(this, creds) : new BinanceFeed(this);
+      this.feed = feed;
+      await feed.start();
+      if (gen !== this.generation) return;
+      console.log(`[market] ${this.meta.venue} ${this.meta.symbol}: history loaded`);
+    } catch (err) {
+      if (gen !== this.generation) return;
+      this.fail(err);
+      if (!['auth', 'permission', 'bad_private_key', 'instrument'].includes(err.code)) {
+        this.retryTimer = setTimeout(() => this.use(source, creds), 30000);
+      }
+      return;
+    }
+    this.emit('reset');
+  }
+
+  // The current source cannot continue (for example the API key was rejected).
+  fail(err) {
+    this.feed?.stop();
+    this.error = { code: err.code || 'network', message: err.message };
+    console.warn(`[market] ${this.meta.venue}: ${err.message}`);
+    this.setConnected(false);
+    this.emit('reset');
+  }
+
+  stop() {
+    this.generation++;
+    clearTimeout(this.retryTimer);
+    this.feed?.stop();
+  }
+
+  ready() {
+    return STREAM_INTERVALS.every((i) => this.candles.get(i).length >= MIN_CANDLES);
+  }
+
+  setConnected(value) {
+    if (this.connected === value) return;
+    this.connected = value;
+    this.emit('status', value);
+  }
+
+  replace(interval, list) {
+    this.candles.set(interval, list.slice(-config.history));
+  }
+
+  // `closed` comes from sources that say when a candle is final (Binance). For
+  // the others, the previous candle is final once a newer one appears.
+  apply(interval, candle, closed) {
+    const list = this.candles.get(interval);
+    if (!list) return;
+    const last = list[list.length - 1];
+    if (last && candle.t < last.t) {
+      // A late correction to a candle that already closed.
+      for (let i = list.length - 2; i >= Math.max(0, list.length - 6); i--) if (list[i].t === candle.t) list[i] = candle;
+      return;
+    }
+    const isNew = !last || candle.t > last.t;
+    if (isNew) {
+      list.push(candle);
+      if (list.length > config.history + 200) list.splice(0, list.length - config.history);
+    } else list[list.length - 1] = candle;
+    this.emit('tick', interval, candle);
+    if (closed === true) this.emit('close', interval, candle);
+    else if (closed === undefined && isNew && last) this.emit('close', interval, last);
+  }
+
+  get(interval) {
+    return this.candles.get(interval) || [];
+  }
+
+  // How many candles of this timeframe have closed (the last one may be forming).
+  closedCount(interval) {
+    const list = this.get(interval);
+    if (!list.length) return 0;
+    const last = list[list.length - 1];
+    return last.t + INTERVAL_MS[interval] <= Date.now() ? list.length : list.length - 1;
+  }
+}
+# END OF FILE: server/market.js
+
+##############################################################################
+# FILE: server/index.js
+# start-up wiring: scan loop, event handling, routes
+##############################################################################
+import fs from 'node:fs';
+import path from 'node:path';
+import express from 'express';
+import { config, ROOT } from './config.js';
+import { Market, SOURCES } from './market.js';
+import { ExnessClient, ExnessError, parsePrivateKey } from './exness.js';
+import { OrderFlow } from './orderflow.js';
+import { REVIEW_REASONS, Setups } from './setups.js';
+import { SignalService } from './signals.js';
+import { store } from './store.js';
+import { CHAT_RE, TOKEN_RE, creds, formatEvent, formatTrendEvent, getBot, publicStatus, recentChats, sendTelegram } from './telegram.js';
+import { TrendPaper } from './trendpaper.js';
+import { Bot } from './bot.js';
+import { Auth, authRoutes, guard } from './auth.js';
+import { AiError, analyze, cached } from './ai.js';
+import { INTERVALS, INTERVAL_MS, PARAMS } from '../shared/engine.js';
+
+const market = new Market();
+const signals = new SignalService(market);
+const flow = new OrderFlow();
+const setups = new Setups(market, flow);
+const trend = new TrendPaper(market);
+const bot = new Bot({ market, setups });
+const app = express();
+
+// ---- one server only ----
+// Two copies running at once would both trade, both write the same files and
+// both poll Exness. The first copy records itself in data/server.lock; a copy
+// started while that one is alive runs nothing and sends every page to it.
+const LOCK = path.join(config.dataDir, 'server.lock');
+async function runningCopy() {
+  try {
+    const lock = JSON.parse(fs.readFileSync(LOCK, 'utf8'));
+    if (lock.pid === process.pid || !Number.isInteger(lock.port)) return null;
+    const res = await fetch(`http://127.0.0.1:${lock.port}/api/instance`, { signal: AbortSignal.timeout(2000) });
+    const info = await res.json();
+    return info.app === 'goldsignal' && info.pid === lock.pid ? lock : null;
+  } catch {
+    return null; // no lock, or its owner is gone
+  }
+}
+const primary = await runningCopy();
+if (primary) {
+  app.use((req, res) => res.redirect(307, `http://localhost:${primary.port}${req.originalUrl}`));
+}
+app.get('/api/instance', (req, res) => {
+  res.json({ app: 'goldsignal', pid: process.pid });
+});
+
+app.use(express.json({ limit: '20kb' }));
+
+// ---- login ----
+// On this computer the site opens as before. From anywhere else (a tunnel, a
+// proxy) every page and every API call needs the password first.
+const auth = new Auth();
+app.use(guard(auth));
+authRoutes(app, auth, path.join(ROOT, 'public/login.html'));
+
+// ---- price source ----
+function exnessCreds() {
+  const s = store.settings();
+  return { apiKey: s.exnessKey, privateKey: s.exnessPrivate, gateway: s.exnessGateway, account: s.exnessAccount, instrument: s.exnessInstrument || 'XAUUSD' };
+}
+const exnessConfigured = (c = exnessCreds()) => Boolean(c.apiKey && c.privateKey && c.gateway && c.account);
+
+// What the browser may know about the Exness settings. Never the private key.
+function exnessPublic() {
+  const c = exnessCreds();
+  return { configured: exnessConfigured(c), keyHint: c.apiKey ? `…${c.apiKey.slice(-4)}` : '', hasPrivate: Boolean(c.privateKey), gateway: c.gateway, account: c.account, instrument: c.instrument };
+}
+
+function sourceInfo() {
+  return { source: market.source, ...market.meta, ready: market.ready(), connected: market.connected, error: market.error };
+}
+
+const useSource = (source) => market.use(source, source === 'exness' ? exnessCreds() : undefined);
+
+// ---- live stream to browsers (Server-Sent Events) ----
+const clients = new Set();
+function broadcast(event, data) {
+  const frame = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const res of clients) res.write(frame);
+}
+
+const dirty = new Map();
+market.on('tick', (interval, candle) => {
+  dirty.set(interval, candle);
+  if (interval === '15m') trend.onTick(candle); // has the paper trade's stop been touched?
+});
+setInterval(() => {
+  for (const [interval, candle] of dirty) broadcast('tick', { interval, candle });
+  dirty.clear();
+}, 500);
+setInterval(() => broadcast('ping', {}), 20000);
+
+market.on('status', (connected) => broadcast('status', { connected }));
+// The candles were replaced (source switched, or its history just arrived).
+market.on('reset', () => {
+  signals.reset();
+  if (market.ready()) signals.checkAll(); // record existing trades so only new ones raise alerts
+  broadcast('source', sourceInfo());
+});
+market.on('close', (interval) => {
+  if (INTERVALS.includes(interval)) signals.check(interval);
+  broadcast('close', { interval });
+});
+// Open trades can hit TP or SL in the middle of a candle.
+setInterval(() => market.connected && market.ready() && signals.checkAll(), 5000);
+
+signals.on('event', async (event) => {
+  store.addEvent(event);
+  broadcast('signal', event);
+  console.log(`[signal] ${event.type} ${event.trade.side} ${event.trade.interval} @ ${event.trade.entry.toFixed(2)}`);
+  if (store.settings().telegram && creds()) {
+    const sent = await sendTelegram(formatEvent(event, market.meta.symbol));
+    if (!sent.ok) console.warn('[telegram]', sent.error);
+  }
+  if (config.aiAuto && event.type === 'new') {
+    analyze({ interval: event.trade.interval, market, signals })
+      .then((analysis) => broadcast('ai', analysis))
+      .catch((err) => console.warn('[ai]', err.message));
+  }
+});
+
+// Paper test of the trend strategy: no orders are placed anywhere.
+trend.on('event', async (event) => {
+  broadcast('trend', event);
+  console.log(`[trend] paper ${event.type} ${event.trade.dir > 0 ? 'BUY' : 'SELL'} @ ${event.trade.entry.toFixed(2)}`);
+  if (store.settings().telegram && creds()) {
+    const sent = await sendTelegram(formatTrendEvent(event, market.meta.symbol));
+    if (!sent.ok) console.warn('[telegram]', sent.error);
+  }
+});
+
+// The scalping bot: paper fills, or real orders on a demo account only.
+bot.on('event', (event) => {
+  broadcast('bot', event);
+  if (event.type === 'error') console.warn(`[bot] stopped: ${event.error.code} ${event.error.message}`);
+  else if (event.type === 'be') console.log(`[bot] stop moved to ${event.trade.stop.toFixed(2)}${event.trade.beVirtual ? ' (held by the bot: the broker refused it)' : ''}`);
+  else if (event.type === 'resume') console.log('[bot] demo account checked again: demo orders continue');
+  else console.log(`[bot] ${event.trade.mode} ${event.type} ${event.trade.dir > 0 ? 'BUY' : 'SELL'} @ ${event.trade.entry.toFixed(2)}${event.type === 'exit' ? ` -> ${event.trade.exit.toFixed(2)} (${event.trade.r.toFixed(2)}R)` : ''}`);
+});
+
+// ---- API ----
+const validInterval = (req, res) => {
+  const interval = String(req.query.interval || req.body?.interval || '15m');
+  if (!INTERVALS.includes(interval)) {
+    res.status(400).json({ error: 'bad_interval' });
+    return null;
+  }
+  return interval;
+};
+
+// Until the price source has delivered its history there is nothing to analyse.
+const ready = (res) => {
+  if (market.ready()) return true;
+  res.status(503).json({ error: 'no_data', source: sourceInfo() });
+  return false;
+};
+
+app.get('/api/config', (req, res) => {
+  res.json({
+    intervals: INTERVALS,
+    params: PARAMS,
+    aiEnabled: config.aiEnabled,
+    aiModel: config.aiModel,
+    telegram: publicStatus(),
+    source: sourceInfo(),
+    exness: exnessPublic(),
+  });
+});
+
+app.get('/api/klines', (req, res) => {
+  const interval = validInterval(req, res);
+  if (interval && ready(res)) res.json({ interval, candles: market.get(interval) });
+});
+
+app.get('/api/state', (req, res) => {
+  const interval = validInterval(req, res);
+  if (interval && ready(res)) res.json({ ...signals.state(interval), ai: cached(interval, market.source) });
+});
+
+// Delta, CVD and volume-profile levels (real volume from Binance) for the chart.
+app.get('/api/flow', (req, res) => {
+  const interval = validInterval(req, res);
+  if (!interval || !ready(res)) return;
+  if (!flow.ready) return res.status(503).json({ error: 'no_flow', message: flow.error || 'Volume data is still loading' });
+  res.json({ interval, venue: 'Binance Futures', shifted: market.source !== 'binance', ...flow.chartData(market.get(interval), INTERVAL_MS[interval], market.source !== 'binance') });
+});
+
+app.get('/api/stream', (req, res) => {
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+  res.write(`event: status\ndata: ${JSON.stringify({ connected: market.connected })}\n\n`);
+  res.write(`event: source\ndata: ${JSON.stringify(sourceInfo())}\n\n`);
+  clients.add(res);
+  req.on('close', () => clients.delete(res));
+});
+
+app.post('/api/ai/analyze', async (req, res) => {
+  const interval = validInterval(req, res);
+  if (!interval || !ready(res)) return;
+  try {
+    res.json(await analyze({ interval, market, signals }));
+  } catch (err) {
+    if (err instanceof AiError) return res.status(err.code === 'no_key' ? 400 : 502).json({ error: err.code, message: err.message });
+    console.error('[ai]', err);
+    res.status(500).json({ error: 'server_error', message: 'Unexpected error' });
+  }
+});
+
+app.get('/api/signals', (req, res) => {
+  if (ready(res)) res.json(signals.overview());
+});
+
+app.get('/api/trend', (req, res) => {
+  res.json(trend.view());
+});
+
+app.get('/api/bot', (req, res) => {
+  res.json(bot.view());
+});
+
+// Starting and stopping the bot. Like the settings routes, these are only reachable on this computer.
+const botAction = (run) => async (req, res) => {
+  try {
+    res.json(await run(req.body ?? {}));
+  } catch (err) {
+    if (err instanceof ExnessError) return res.status(400).json({ error: err.code, message: err.message });
+    console.error('[bot]', err);
+    res.status(500).json({ error: 'server_error', message: 'Unexpected error' });
+  }
+};
+app.post('/api/bot/start', botAction((body) => bot.startBot(String(body.mode ?? ''))));
+app.post('/api/bot/stop', botAction((body) => bot.stopBot({ close: body.close === true })));
+app.post('/api/bot/exits', botAction((body) => bot.setExits(body)));
+
+// ---- Strategy 2 review ----
+app.get('/api/setups', (req, res) => {
+  const list = setups.list();
+  if (!list) return res.status(503).json({ error: 'no_data', message: 'One-minute candles are still loading' });
+  res.json(list);
+});
+
+app.get('/api/setups/candles', (req, res) => {
+  const from = Number(req.query.from);
+  const to = Number(req.query.to);
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return res.status(400).json({ error: 'bad_range' });
+  const candles = setups.candles(from, to);
+  if (!candles) return res.status(503).json({ error: 'no_data' });
+  res.json({ candles });
+});
+
+// The trader's verdict on one setup: would they take it, and if not, why.
+app.post('/api/setups/review', (req, res) => {
+  const { id, vote } = req.body ?? {};
+  if (typeof id !== 'string' || !/^[BS]2?-\d{10,16}-\d{10,16}-\d{10,16}$/.test(id)) return res.status(400).json({ error: 'bad_id' });
+  if (vote !== 'up' && vote !== 'down' && vote !== null) return res.status(400).json({ error: 'bad_vote' });
+  const reasons = Array.isArray(req.body.reasons) ? req.body.reasons.filter((r) => REVIEW_REASONS.includes(r)) : [];
+  const note = typeof req.body.note === 'string' ? req.body.note.slice(0, 300) : '';
+  store.setReview(id, vote ? { vote, reasons: vote === 'down' ? reasons : [], note, at: Date.now() } : null);
+  res.json({ ok: true, review: store.reviews()[id] ?? null });
+});
+
+// ---- settings ----
+// These routes change where alerts are sent and where prices come from. The server listens on 127.0.0.1
+// only; put a login in front of them before exposing this app to a network.
+app.post('/api/settings', (req, res) => {
+  if (typeof req.body?.telegram === 'boolean') store.update({ telegram: req.body.telegram });
+  res.json(publicStatus());
+});
+
+app.post('/api/telegram', async (req, res) => {
+  const token = String(req.body?.token ?? '').trim();
+  const chatId = String(req.body?.chatId ?? '').trim();
+  const patch = {};
+  if (token) {
+    if (!TOKEN_RE.test(token)) return res.status(400).json({ error: 'bad_token' });
+    const bot = await getBot(token);
+    if (!bot.ok) return res.status(400).json({ error: bot.error, message: bot.message });
+    patch.telegramToken = token;
+    patch.telegramBot = bot.result.username || '';
+  }
+  if (chatId) {
+    if (!CHAT_RE.test(chatId)) return res.status(400).json({ error: 'bad_chat' });
+    patch.telegramChatId = chatId;
+  }
+  if (!token && !chatId) return res.status(400).json({ error: 'empty' });
+  store.update(patch);
+  res.json(publicStatus());
+});
+
+app.delete('/api/telegram', (req, res) => {
+  store.update({ telegramToken: '', telegramChatId: '', telegramBot: '' });
+  res.json(publicStatus());
+});
+
+app.post('/api/telegram/chats', async (req, res) => {
+  const typed = String(req.body?.token ?? '').trim();
+  const token = typed || store.settings().telegramToken || config.telegramToken;
+  if (!token || !TOKEN_RE.test(token)) return res.status(400).json({ error: 'bad_token' });
+  const found = await recentChats(token);
+  if (!found.ok) return res.status(400).json({ error: found.error, message: found.message });
+  res.json({ chats: found.chats });
+});
+
+app.post('/api/telegram/test', async (req, res) => {
+  const sent = await sendTelegram(`✅ <b>GoldSignal</b>\nTelegram ភ្ជាប់បានជោគជ័យ · Telegram is connected (${market.meta.symbol})`);
+  res.status(sent.ok ? 200 : 400).json(sent);
+});
+
+// Choose where prices come from.
+app.post('/api/source', (req, res) => {
+  const source = String(req.body?.source ?? '');
+  if (!SOURCES.includes(source)) return res.status(400).json({ error: 'bad_source' });
+  if (source === 'exness' && !exnessConfigured()) return res.status(400).json({ error: 'not_configured' });
+  store.update({ source });
+  useSource(source); // loads in the background; browsers hear about it on the stream
+  res.json(sourceInfo());
+});
+
+// Save the Exness API settings, but only after they have fetched a real candle.
+app.post('/api/exness', async (req, res) => {
+  const typed = (k) => String(req.body?.[k] ?? '').trim();
+  const old = exnessCreds();
+  const c = {
+    apiKey: typed('apiKey') || old.apiKey,
+    privateKey: typed('privateKey') || old.privateKey,
+    gateway: typed('gateway') || old.gateway,
+    account: typed('account') || old.account,
+    instrument: typed('instrument') || old.instrument,
+  };
+  try {
+    if (!/^[\w.~-]{8,200}$/.test(c.apiKey)) throw new ExnessError('bad_key', 'API key format');
+    parsePrivateKey(c.privateKey);
+    if (!c.gateway) throw new ExnessError('no_gateway', 'The gateway address is empty');
+    let url;
+    try {
+      // Accept what people paste: a bare host, or a host with a path after it.
+      const text = c.gateway.split(/\s+/)[0];
+      url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+    } catch {
+      throw new ExnessError('bad_gateway', 'Gateway address');
+    }
+    const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+    if (url.protocol !== 'https:' && !local) throw new ExnessError('bad_gateway', 'The gateway must use https');
+    c.gateway = url.origin;
+    if (!/^\d{3,20}$/.test(c.account)) throw new ExnessError('bad_account', 'Account number');
+    if (!/^[A-Za-z0-9._-]{1,11}$/.test(c.instrument)) throw new ExnessError('bad_instrument', 'Instrument name');
+
+    const client = new ExnessClient(c);
+    await client.discover();
+    const sample = await client.candles('5m', 2);
+    if (!sample.length) throw new ExnessError('no_candles', `Exness returned no candles for ${c.instrument}`);
+
+    store.update({ exnessKey: c.apiKey, exnessPrivate: c.privateKey, exnessGateway: c.gateway, exnessAccount: c.account, exnessInstrument: c.instrument });
+    if (market.source === 'exness') useSource('exness');
+    res.json({ exness: exnessPublic(), source: sourceInfo(), price: sample.at(-1).c });
+  } catch (err) {
+    if (err instanceof ExnessError) return res.status(400).json({ error: err.code, message: err.message });
+    console.error('[exness]', err);
+    res.status(500).json({ error: 'server_error', message: 'Unexpected error' });
+  }
+});
+
+app.delete('/api/exness', (req, res) => {
+  store.update({ exnessKey: '', exnessPrivate: '', exnessGateway: '', exnessAccount: '', exnessInstrument: 'XAUUSD', source: 'binance' });
+  if (market.source === 'exness') useSource('binance');
+  res.json({ exness: exnessPublic(), source: sourceInfo() });
+});
+
+// ---- static files ----
+app.get('/vendor/lightweight-charts.js', (req, res) => {
+  res.sendFile(path.join(ROOT, 'node_modules/lightweight-charts/dist/lightweight-charts.standalone.production.js'));
+});
+app.use('/shared', express.static(path.join(ROOT, 'shared')));
+app.use(express.static(path.join(ROOT, 'public')));
+
+// ---- start ----
+app.listen(config.port, config.host, () => {
+  if (primary) {
+    console.log(`GoldSignal is already running on http://localhost:${primary.port}. This copy (port ${config.port}) only forwards there.`);
+    return;
+  }
+  fs.writeFileSync(LOCK, JSON.stringify({ pid: process.pid, port: config.port, startedAt: new Date().toISOString() }));
+  console.log(`GoldSignal is running: http://localhost:${config.port}`);
+  console.log(`  Claude AI ${config.aiEnabled ? `on (${config.aiModel})` : 'off (no API key)'} · Telegram ${creds() ? 'configured' : 'not configured'}`);
+});
+
+if (!primary) {
+  const release = () => {
+    try {
+      if (JSON.parse(fs.readFileSync(LOCK, 'utf8')).pid === process.pid) fs.unlinkSync(LOCK);
+    } catch { /* already gone */ }
+  };
+  process.on('exit', release);
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));
+
+  // Prices load in the background, so the Settings page works even when the
+  // price source is unreachable or its key is wrong.
+  flow.start();
+  setups.start();
+  trend.start();
+  bot.start();
+  const wanted = store.settings().source;
+  useSource(wanted === 'exness' && exnessConfigured() ? 'exness' : 'binance');
+}
+# END OF FILE: server/index.js
+
+##############################################################################
+# FILE: server/config.js
+# defaults and environment variables
+##############################################################################
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const envFile = path.join(ROOT, '.env');
+if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
+
+const env = process.env;
+
+export const config = {
+  host: env.HOST || '127.0.0.1',
+  port: Number(env.PORT) || 3000,
+  symbol: (env.SYMBOL || 'XAUUSDT').toUpperCase(),
+  restBase: env.BINANCE_REST || 'https://fapi.binance.com',
+  wsBase: env.BINANCE_WS || 'wss://fstream.binance.com/market',
+  history: 1000, // candles kept per timeframe
+  dataDir: path.join(ROOT, 'data'),
+
+  // Claude AI analysis (optional). Without a key the indicator engine runs alone.
+  aiEnabled: Boolean(env.ANTHROPIC_API_KEY),
+  aiModel: env.CLAUDE_MODEL || 'claude-opus-5-5',
+  aiAuto: env.AI_AUTO === '1' || env.AI_AUTO === 'true',
+
+  // Telegram alerts (optional).
+  telegramToken: env.TELEGRAM_BOT_TOKEN || '',
+  telegramChatId: env.TELEGRAM_CHAT_ID || '',
+};
+
+config.telegramConfigured = Boolean(config.telegramToken && config.telegramChatId);
+# END OF FILE: server/config.js
+
+##############################################################################
+# FILE: server/telegram.js
+# text of the Telegram alerts
+##############################################################################
+// Telegram alerts. Credentials come from the Settings page (saved in
+// data/settings.json) or, failing that, from the .env file.
+
+import { config } from './config.js';
+import { store } from './store.js';
+
+const fmt = (x) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export const TOKEN_RE = /^\d{5,15}:[A-Za-z0-9_-]{30,}$/;
+export const CHAT_RE = /^(-?\d{1,20}|@[A-Za-z0-9_]{4,})$/;
+
+export function creds() {
+  const s = store.settings();
+  if (s.telegramToken && s.telegramChatId) return { token: s.telegramToken, chatId: s.telegramChatId, source: 'app' };
+  if (config.telegramToken && config.telegramChatId) return { token: config.telegramToken, chatId: config.telegramChatId, source: 'env' };
+  return null;
+}
+
+// What the browser may know. The token itself never leaves the server.
+export function publicStatus() {
+  const s = store.settings();
+  const c = creds();
+  const token = s.telegramToken || config.telegramToken;
+  return {
+    configured: Boolean(c),
+    enabled: s.telegram,
+    source: c?.source ?? null,
+    hasToken: Boolean(token),
+    tokenHint: token ? `…${token.slice(-4)}` : '',
+    chatId: s.telegramChatId || (c?.source === 'env' ? c.chatId : ''),
+    bot: s.telegramToken ? s.telegramBot : '',
+  };
+}
+
+async function call(token, method, body) {
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body ?? {}),
+      signal: AbortSignal.timeout(10000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      const code = res.status === 401 || res.status === 404 ? 'bad_token' : res.status === 409 ? 'webhook' : 'telegram_error';
+      return { ok: false, error: code, message: data.description || `HTTP ${res.status}` };
+    }
+    return { ok: true, result: data.result };
+  } catch (err) {
+    return { ok: false, error: 'network', message: err.message };
+  }
+}
+
+export const getBot = (token) => call(token, 'getMe');
+
+// Chats that have recently written to the bot, so the user can pick their chat id.
+export async function recentChats(token) {
+  const r = await call(token, 'getUpdates', { limit: 50, timeout: 0 });
+  if (!r.ok) return r;
+  const chats = new Map();
+  for (const u of r.result) {
+    const chat = (u.message || u.edited_message || u.channel_post || u.my_chat_member)?.chat;
+    if (!chat) continue;
+    const name = chat.title || [chat.first_name, chat.last_name].filter(Boolean).join(' ') || chat.username || String(chat.id);
+    chats.set(String(chat.id), { id: String(chat.id), name, type: chat.type });
+  }
+  return { ok: true, chats: [...chats.values()] };
+}
+
+export async function sendTelegram(text) {
+  const c = creds();
+  if (!c) return { ok: false, error: 'not_configured', message: 'Telegram is not set up' };
+  const r = await call(c.token, 'sendMessage', { chat_id: c.chatId, text, parse_mode: 'HTML', disable_web_page_preview: true });
+  if (!r.ok && /chat not found/i.test(r.message)) return { ok: false, error: 'bad_chat', message: r.message };
+  return r.ok ? { ok: true } : r;
+}
+
+// Bilingual alert text for the trend strategy's paper test.
+export function formatTrendEvent(event, symbol = config.symbol) {
+  const t = event.trade;
+  const buy = t.dir > 0;
+  const head = `${buy ? '🟢' : '🔴'} <b>${symbol} · Trend 15m</b> · សាកល្បង / PAPER TEST`;
+  const foot = 'គ្មាន order ពិតទេ · No real order is placed · Not financial advice';
+  if (event.type === 'enter') {
+    return [
+      head,
+      `<b>${buy ? 'ទិញ · BUY' : 'លក់ · SELL'}</b> — breakout តាម trend 1H + 4H`,
+      '',
+      `ចំណុចចូល / Entry: <b>${fmt(t.entry)}</b>`,
+      `កាត់ខាត / Stop loss: <b>${fmt(t.stop)}</b> (${fmt(t.risk)} $)`,
+      'គ្មាន TP ថេរ៖ SL នឹងរំកិលតាមតម្លៃ · No fixed target: the stop trails price',
+      '',
+      foot,
+    ].join('\n');
+  }
+  if (event.type === 'stop') return `${head}\n↗️ រំកិល SL ទៅ / Move the stop to <b>${fmt(t.stop)}</b>\n${buy ? 'BUY' : 'SELL'} @ ${fmt(t.entry)}`;
+  const r = `${t.r >= 0 ? '+' : '−'}${Math.abs(t.r).toFixed(2)}R`;
+  return `${head}\n${t.r > 0 ? '✅' : '⛔'} បិទ trade ត្រង់ SL / Closed at the stop <b>${fmt(t.exit)}</b> — <b>${r}</b>\n${buy ? 'BUY' : 'SELL'} @ ${fmt(t.entry)}\n${foot}`;
+}
+
+// Bilingual alert text for a signal event.
+export function formatEvent(event, symbol = config.symbol) {
+  const t = event.trade;
+  const buy = t.side === 'BUY';
+  const head = `${buy ? '🟢' : '🔴'} <b>${symbol} · ${t.interval}</b>`;
+  if (event.type === 'new') {
+    return [
+      head,
+      `<b>${buy ? 'ទិញ · BUY' : 'លក់ · SELL'}</b> — ទំនុកចិត្ត / confidence ${t.confidence}%`,
+      '',
+      `ចំណុចចូល / Entry: <b>${fmt(t.entry)}</b>`,
+      `កាត់ខាត / Stop loss: <b>${fmt(t.sl)}</b>`,
+      `TP1: <b>${fmt(t.tp1)}</b>`,
+      `TP2: <b>${fmt(t.tp2)}</b>`,
+      '',
+      'មិនមែនជាការណែនាំហិរញ្ញវត្ថុទេ · Not financial advice',
+    ].join('\n');
+  }
+  const lines = {
+    tp1: `✅ ដល់ TP1 (${fmt(t.tp1)}) — ផ្លាស់ SL មកចំណុចចូល\nTP1 hit — move the stop to entry (${fmt(t.entry)})`,
+    tp2: `🎯 ដល់ TP2 (${fmt(t.tp2)}) — បិទ trade\nTP2 hit — trade closed`,
+    be: `↩️ តម្លៃត្រឡប់មកចំណុចចូល បន្ទាប់ពី TP1 — បិទ trade\nBack to entry after TP1 — trade closed`,
+    sl: `⛔ ប៉ះ Stop Loss (${fmt(t.sl)}) — បិទ trade\nStop loss hit — trade closed`,
+  };
+  return `${head} — ${buy ? 'BUY' : 'SELL'} @ ${fmt(t.entry)}\n${lines[event.type] || event.type}`;
+}
+# END OF FILE: server/telegram.js
+
+##############################################################################
+# FILE: shared/orderflow.js
+# order flow and confirmation rules (not connected to live signals)
+##############################################################################
+// Order flow from one-minute candles that carry real volume and the share of it
+// that was aggressive buying (`b`). Pure functions, shared by server and tests.
+//
+//   delta  = buy volume - sell volume = 2b - v
+//   CVD    = running sum of delta
+//   POC    = price where the most volume traded in a session
+//   value area (VAL..VAH) = the band around the POC holding 70% of the volume
+
+export const FLOW = {
+  bin: 0.5, // price step of the volume profile, in dollars
+  sessionStartHour: 22, // a trading day starts at 22:00 UTC (05:00 in Cambodia)
+  valueArea: 0.7,
+  cvdBars: 10,
+  volBars: 20,
+  volMult: 1.2,
+};
+
+const DAY = 86400000;
+export const sessionOf = (t, opt = FLOW) => Math.floor((t - opt.sessionStartHour * 3600000) / DAY);
+
+// Value area: grow outward from the POC, always taking the heavier side next.
+function valueArea(bins, pocBin, opt) {
+  let total = 0;
+  for (const v of bins.values()) total += v;
+  let lo = pocBin;
+  let hi = pocBin;
+  let acc = bins.get(pocBin) ?? 0;
+  while (acc < total * opt.valueArea) {
+    const up = bins.get(hi + 1);
+    const down = bins.get(lo - 1);
+    if (up === undefined && down === undefined) break;
+    if (down === undefined || (up !== undefined && up >= down)) acc += bins.get(++hi);
+    else acc += bins.get(--lo);
+  }
+  return { val: lo * opt.bin, vah: (hi + 1) * opt.bin, total };
+}
+
+// Walk the minutes once and record, for every minute: the developing POC of the
+// session so far, and the finished levels of the session before it. Nothing
+// here looks ahead, so a backtest can use these values as they were known.
+export function sessionLevels(m1, opt = FLOW) {
+  const n = m1.t.length;
+  const devPoc = new Float64Array(n);
+  const prevPoc = new Float64Array(n).fill(NaN);
+  const prevVah = new Float64Array(n).fill(NaN);
+  const prevVal = new Float64Array(n).fill(NaN);
+  const sessions = [];
+  let sid = null;
+  let bins = new Map();
+  let pocBin = 0;
+  let pocVol = 0;
+  let start = 0;
+  let prev = null;
+  const finish = (end) => {
+    const va = valueArea(bins, pocBin, opt);
+    prev = { id: sid, start: m1.t[start], end: m1.t[end], poc: (pocBin + 0.5) * opt.bin, vah: va.vah, val: va.val, volume: va.total };
+    sessions.push(prev);
+  };
+  for (let i = 0; i < n; i++) {
+    const s = sessionOf(m1.t[i], opt);
+    if (s !== sid) {
+      if (sid !== null) finish(i - 1);
+      sid = s;
+      bins = new Map();
+      pocVol = 0;
+      start = i;
+    }
+    const lo = Math.floor(m1.l[i] / opt.bin);
+    const hi = Math.floor(m1.h[i] / opt.bin);
+    const share = m1.v[i] / (hi - lo + 1);
+    for (let b = lo; b <= hi; b++) {
+      const v = (bins.get(b) ?? 0) + share;
+      bins.set(b, v);
+      if (v > pocVol) {
+        pocVol = v;
+        pocBin = b;
+      }
+    }
+    devPoc[i] = (pocBin + 0.5) * opt.bin;
+    if (prev) {
+      prevPoc[i] = prev.poc;
+      prevVah[i] = prev.vah;
+      prevVal[i] = prev.val;
+    }
+  }
+  // The session still in progress: its profile, for drawing.
+  const va = n ? valueArea(bins, pocBin, opt) : { val: NaN, vah: NaN, total: 0 };
+  const profile = [...bins.entries()].sort((a, b) => a[0] - b[0]).map(([b, v]) => ({ price: b * opt.bin, volume: v }));
+  const current = n ? { id: sid, start: m1.t[start], poc: (pocBin + 0.5) * opt.bin, vah: va.vah, val: va.val, volume: va.total, profile } : null;
+  return { devPoc, prevPoc, prevVah, prevVal, sessions, current };
+}
+
+// Build candles of a longer timeframe from the minutes. Candles are aligned to
+// UTC unless `anchor(t)` gives another starting offset in milliseconds.
+export function aggregate(m1, tfMs, anchor = null) {
+  const out = [];
+  let cur = null;
+  for (let i = 0; i < m1.t.length; i++) {
+    const off = anchor ? anchor(m1.t[i]) : 0;
+    const t = Math.floor((m1.t[i] - off) / tfMs) * tfMs + off;
+    if (!cur || cur.t !== t) {
+      cur = { t, o: m1.o[i], h: m1.h[i], l: m1.l[i], c: m1.c[i], v: 0, b: 0 };
+      out.push(cur);
+    }
+    cur.h = Math.max(cur.h, m1.h[i]);
+    cur.l = Math.min(cur.l, m1.l[i]);
+    cur.c = m1.c[i];
+    cur.v += m1.v[i];
+    cur.b += m1.b[i];
+  }
+  return out;
+}
+
+// Line the order flow up with a list of price candles (from any source) by
+// time. When the price candles come from another venue, set `shift` and the
+// levels are moved by the running price gap between the two venues.
+export function flowFor(candles, tfMs, m1, levels, { shift = false } = {}) {
+  const n = candles.length;
+  const f = {
+    delta: new Float64Array(n), volume: new Float64Array(n), cvd: new Float64Array(n),
+    devPoc: new Float64Array(n).fill(NaN), prevPoc: new Float64Array(n).fill(NaN),
+    prevVah: new Float64Array(n).fill(NaN), prevVal: new Float64Array(n).fill(NaN),
+    covered: new Uint8Array(n), // 1 when minutes exist for this candle
+  };
+  let j = 0;
+  let cvd = 0;
+  let gap = null;
+  const M = m1.t.length;
+  for (let k = 0; k < n; k++) {
+    const from = candles[k].t;
+    const to = from + tfMs;
+    while (j < M && m1.t[j] < from) j++;
+    let d = 0;
+    let v = 0;
+    let seen = 0;
+    while (j < M && m1.t[j] < to) {
+      d += 2 * m1.b[j] - m1.v[j];
+      v += m1.v[j];
+      seen++;
+      j++;
+    }
+    f.delta[k] = d;
+    f.volume[k] = v;
+    cvd += d;
+    f.cvd[k] = cvd;
+    if (!seen) continue;
+    f.covered[k] = 1;
+    // The last minute inside this candle (or the newest one the levels cover).
+    const i = Math.min(j - 1, levels.devPoc.length - 1);
+    let off = 0;
+    if (shift) {
+      const now = candles[k].c - m1.c[i];
+      gap = gap === null ? now : gap + (now - gap) * 0.1; // smoothed
+      off = gap;
+    }
+    f.devPoc[k] = levels.devPoc[i] + off;
+    f.prevPoc[k] = levels.prevPoc[i] + off;
+    f.prevVah[k] = levels.prevVah[i] + off;
+    f.prevVal[k] = levels.prevVal[i] + off;
+  }
+  f.gap = gap ?? 0;
+  return f;
+}
+
+// Confirmation rules. Each answers: does order flow support a trade in
+// direction `dir` (+1 buy, -1 sell) at candle k? Missing data means "no".
+export const RULES = {
+  // The signal candle itself closed with aggressive volume on our side.
+  delta: (f, c, k, dir) => dir * f.delta[k] > 0,
+  // Net aggressive volume over the last few candles is on our side.
+  cvd: (f, c, k, dir, x, opt) => k >= opt.cvdBars && dir * (f.cvd[k] - f.cvd[k - opt.cvdBars]) > 0,
+  // Price is on the right side of today's developing POC.
+  poc: (f, c, k, dir) => dir * (c[k].c - f.devPoc[k]) > 0,
+  // Price is on the right side of yesterday's POC.
+  ppoc: (f, c, k, dir) => dir * (c[k].c - f.prevPoc[k]) > 0,
+  // Price has left yesterday's value area in our direction.
+  va: (f, c, k, dir) => (dir > 0 ? c[k].c > f.prevVah[k] : c[k].c < f.prevVal[k]),
+  // The signal candle traded clearly more than usual.
+  vol: (f, c, k, dir, x, opt) => {
+    if (k < opt.volBars) return false;
+    let sum = 0;
+    for (let i = k - opt.volBars; i < k; i++) sum += f.volume[i];
+    return f.volume[k] > (sum / opt.volBars) * opt.volMult;
+  },
+  // No POC stands between the entry and the first target.
+  room: (f, c, k, dir, x) => [f.devPoc[k], f.prevPoc[k]].every((p) => !(dir * (p - x.entry) > 0 && dir * (x.tp1 - p) > 0)),
+};
+
+export function makeConfirm(names, flow, candles, opt = FLOW) {
+  if (!names?.length) return null;
+  return (k, dir, x) => flow.covered[k] === 1 && names.every((name) => RULES[name](flow, candles, k, dir, x, opt) === true);
+}
+# END OF FILE: shared/orderflow.js
+
+##############################################################################
+# FILE: shared/trend.js
+# T1 trend strategy
+##############################################################################
+// Trend strategy "T1": 15-minute breakout in the direction of the 1H + 4H trend,
+// closed by a trailing stop.
+//
+// Buying (selling is the mirror image):
+//   1. Big trend up: the last closed 4H candle is above its EMA50, and on the 1H
+//      chart the close is above the EMA20 and the EMA20 is above the EMA50.
+//   2. Entry: a 15m candle closes above the highest high of the 48 candles
+//      before it (12 hours). Buy at the open of the next candle.
+//   3. Stop: 2.5 x ATR(14) of the 15m chart under the signal candle's close.
+//   4. Exit: no target. After every closed 15m candle the stop moves up to
+//      3 x ATR under that candle's high, and never moves back down.
+//
+// Chosen on Exness prices from Nov 2023 to Nov 2025 and checked on the year
+// after (scripts/trend.js). Everything here reads closed candles only, so the
+// same code serves the backtest and the live paper test.
+
+import { atr, ema } from './indicators.js';
+import { dayAnchor, firstAt } from './smc.js';
+
+const MIN = 60000;
+const HOUR = 60 * MIN;
+
+export const T1 = {
+  name: 'T1',
+  tf: 15 * MIN,
+  breakout: 48, // candles
+  atr: 14,
+  stopAtr: 2.5,
+  trailAtr: 3,
+  h1Fast: 20,
+  h1Slow: 50,
+  h4: 50,
+  minHigher: 60, // closed 1H / 4H candles needed before the trend is trusted
+  warmup: 260, // 15m candles before the first signal
+  minRisk: 0.4, // skip when the next open has gapped most of the way to the stop (x ATR)
+  cost: 0.3, // spread + slippage per trade, dollars
+};
+
+// Bigger candles built from smaller ones. 4H candles start at 17:00 New York.
+export function group(candles, tfMs, anchor = null) {
+  const out = [];
+  let cur = null;
+  for (const x of candles) {
+    const off = anchor ? anchor(x.t) : 0;
+    const t = Math.floor((x.t - off) / tfMs) * tfMs + off;
+    if (!cur || cur.t !== t) {
+      cur = { t, o: x.o, h: x.h, l: x.l, c: x.c };
+      out.push(cur);
+    } else {
+      cur.h = Math.max(cur.h, x.h);
+      cur.l = Math.min(cur.l, x.l);
+      cur.c = x.c;
+    }
+  }
+  return out;
+}
+
+// For each 15m candle: the reading of a bigger timeframe, taken from its last
+// candle that had fully closed by the end of that 15m candle.
+export function readHigher(c, tf, big, bigMs, minBars, value) {
+  const out = new Int8Array(c.length);
+  let k = -1; // last closed big candle
+  for (let i = 0; i < c.length; i++) {
+    const now = c[i].t + tf;
+    while (k + 1 < big.length && big[k + 1].t + bigMs <= now) k++;
+    // A big candle that started but whose time has not run out is still open,
+    // even when it is the newest one we have.
+    out[i] = k < minBars ? 0 : value(k);
+  }
+  return out;
+}
+
+// Indicators and trend readings for a list of closed 15m candles.
+export function prepare(c, opt = T1) {
+  const close = c.map((x) => x.c);
+  const high = c.map((x) => x.h);
+  const low = c.map((x) => x.l);
+  const h1 = group(c, HOUR);
+  const h4 = group(c, 4 * HOUR, dayAnchor);
+  const c1 = h1.map((x) => x.c);
+  const f1 = ema(c1, opt.h1Fast);
+  const s1 = ema(c1, opt.h1Slow);
+  const e4 = ema(h4.map((x) => x.c), opt.h4);
+  const side1 = readHigher(c, opt.tf, h1, HOUR, opt.minHigher, (k) => (c1[k] > f1[k] && f1[k] > s1[k] ? 1 : c1[k] < f1[k] && f1[k] < s1[k] ? -1 : 0));
+  const side4 = readHigher(c, opt.tf, h4, 4 * HOUR, opt.minHigher, (k) => Math.sign(h4[k].c - e4[k]));
+  const trend = new Int8Array(c.length);
+  for (let i = 0; i < c.length; i++) trend[i] = side1[i] !== 0 && side1[i] === side4[i] ? side1[i] : 0;
+  return { close, high, low, atr: atr(high, low, close, opt.atr), side1, side4, trend };
+}
+
+// Highest high / lowest low of the `len` candles before candle i.
+function rangeBefore(p, i, len) {
+  let hi = -Infinity;
+  let lo = Infinity;
+  for (let k = Math.max(0, i - len); k < i; k++) {
+    if (p.high[k] > hi) hi = p.high[k];
+    if (p.low[k] < lo) lo = p.low[k];
+  }
+  return { hi, lo };
+}
+
+// Did candle i close out of the range of the candles before it, as the first to do so?
+function brokeOut(p, i, d, len) {
+  const now = rangeBefore(p, i, len);
+  const before = rangeBefore(p, i - 1, len);
+  return d > 0 ? p.close[i] > now.hi && p.close[i - 1] <= before.hi : p.close[i] < now.lo && p.close[i - 1] >= before.lo;
+}
+
+// Run the strategy over closed 15m candles.
+//   trades  finished trades
+//   open    the trade still running after the last candle, or null
+//   pending a signal on the very last candle: it is entered at the next open
+//   now     what the strategy sees after the last candle
+export function runTrend(c, opt = T1) {
+  const p = prepare(c, opt);
+  const n = c.length;
+  const trades = [];
+  let pos = null;
+  let pending = null;
+  for (let i = Math.max(opt.warmup, opt.breakout + 2); i < n; i++) {
+    const bar = c[i];
+    if (pos) {
+      const d = pos.dir;
+      if (d > 0 ? bar.l <= pos.stop : bar.h >= pos.stop) {
+        // A gap through the stop fills at the open.
+        pos.exit = d > 0 ? Math.min(bar.o, pos.stop) : Math.max(bar.o, pos.stop);
+        pos.exitTime = bar.t;
+        pos.r = (d * (pos.exit - pos.entry)) / pos.risk - opt.cost / pos.risk;
+        trades.push(pos);
+        pos = null;
+      } else {
+        pos.stop = d > 0 ? Math.max(pos.stop, bar.h - opt.trailAtr * p.atr[i]) : Math.min(pos.stop, bar.l + opt.trailAtr * p.atr[i]);
+        pos.best = d > 0 ? Math.max(pos.best, bar.h) : Math.min(pos.best, bar.l);
+      }
+    }
+    if (pos) continue;
+    const d = p.trend[i];
+    if (!d || !brokeOut(p, i, d, opt.breakout)) continue;
+    const stop = p.close[i] - d * opt.stopAtr * p.atr[i];
+    if (i + 1 >= n) {
+      pending = { dir: d, signalTime: bar.t, time: bar.t + opt.tf, ref: p.close[i], stop, atr: p.atr[i] };
+      break;
+    }
+    const entry = c[i + 1].o;
+    const risk = d * (entry - stop);
+    if (!(risk > opt.minRisk * p.atr[i])) continue;
+    pos = { dir: d, signalTime: bar.t, time: c[i + 1].t, entry, stop0: stop, stop, risk, best: entry };
+  }
+  const last = n - 1;
+  const range = n > opt.breakout ? rangeBefore(p, n, opt.breakout) : { hi: NaN, lo: NaN };
+  const now = n ? {
+    time: c[last].t + opt.tf, close: p.close[last], atr: p.atr[last],
+    h1: p.side1[last], h4: p.side4[last], trend: p.trend[last],
+    // What the next 15m candle has to close beyond for a signal.
+    breakUp: range.hi, breakDown: range.lo,
+  } : null;
+  return { trades, open: pos, pending, now };
+}
+
+export function stats(trades) {
+  let net = 0;
+  let peak = 0;
+  let dd = 0;
+  let wins = 0;
+  for (const t of trades) {
+    net += t.r;
+    if (t.r > 0) wins++;
+    peak = Math.max(peak, net);
+    dd = Math.max(dd, peak - net);
+  }
+  const k = trades.length;
+  return { n: k, wins, win: k ? wins / k : 0, net, avg: k ? net / k : 0, dd };
+}
+
+export { firstAt };
+# END OF FILE: shared/trend.js
+
+##############################################################################
+# FILE: server/trendpaper.js
+# T1 paper test and its alerts
+##############################################################################
+// Paper test of the trend strategy (shared/trend.js) on live Exness prices.
+//
+// Nothing here places an order. It keeps the 15-minute candle history current,
+// runs the strategy over it each time a candle closes, and reports what a
+// trader following the rules would have done: enter, move the stop, exit.
+// Trades whose signal came after `since` (the moment this test was switched
+// on) are the forward test; everything earlier is the backtest.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { EventEmitter } from 'node:events';
+import { config } from './config.js';
+import { T1, runTrend, stats } from '../shared/trend.js';
+
+const MIN = 60000;
+const TF = T1.tf;
+const CHECK_DAYS = 365; // the backtest's held-back year, counted from the day the rules were chosen
+const CHOSEN = Date.parse('2026-11-25T00:00:00Z');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export class TrendPaper extends EventEmitter {
+  constructor(market, { dir = config.dataDir } = {}) {
+    super();
+    this.market = market;
+    this.file = path.join(dir, 'exness-15m.json');
+    this.stateFile = path.join(dir, 'trend-paper.json');
+    this.c = []; // closed 15m candles
+    this.symbol = '';
+    this.result = null;
+    this.state = { since: 0, entered: [], exited: [], stopSent: {} };
+    this.stopped = null; // the open trade hit its stop inside the candle now forming
+    this.syncing = false;
+    this.error = null;
+  }
+
+  start() {
+    try {
+      const cols = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+      this.symbol = cols.symbol ?? '';
+      this.c = cols.t.map((t, i) => ({ t, o: cols.o[i], h: cols.h[i], l: cols.l[i], c: cols.c[i], v: cols.v?.[i] ?? 0 }));
+    } catch { /* downloaded on the first sync */ }
+    try {
+      this.state = { ...this.state, ...JSON.parse(fs.readFileSync(this.stateFile, 'utf8')) };
+    } catch { /* first run */ }
+    if (!this.state.since) {
+      this.state.since = Date.now();
+      this.saveState();
+    }
+    this.compute(false);
+    setInterval(() => this.sync(), 20000);
+    setTimeout(() => this.sync(), 8000);
+  }
+
+  saveState() {
+    this.state.entered = this.state.entered.slice(-200);
+    this.state.exited = this.state.exited.slice(-200);
+    fs.writeFileSync(`${this.stateFile}.tmp`, JSON.stringify(this.state, null, 2));
+    fs.renameSync(`${this.stateFile}.tmp`, this.stateFile);
+  }
+
+  // Bring the 15m history up to the last closed candle, through the live feed's API client (read-only).
+  async sync() {
+    const client = this.market.source === 'exness' && this.market.ready() ? this.market.feed?.client : null;
+    if (this.syncing || !client?.accessPoint) return;
+    const now = Date.now();
+    if (this.symbol && this.symbol !== client.instrument) this.c = [];
+    const lastT = this.c.length ? this.c[this.c.length - 1].t : now - 220 * 1440 * MIN;
+    if (now < lastT + 2 * TF + 3000) return; // the candle after the last stored one is still forming
+    this.syncing = true;
+    try {
+      let need = Math.min(Math.ceil((now - lastT) / TF) + 3, 22000);
+      let from = now;
+      const got = new Map();
+      while (need > 0) {
+        const count = Math.min(1000, need);
+        const batch = await client.candles('15m', count, from);
+        if (!batch.length) break;
+        for (const x of batch) got.set(x.t, x);
+        need -= count;
+        if (batch[0].t <= lastT || batch[0].t >= from) break;
+        from = batch[0].t;
+        if (need > 0) await sleep(1500);
+      }
+      const fresh = [...got.values()].filter((x) => x.t > lastT && x.t + TF + 3000 <= Date.now()).sort((a, b) => a.t - b.t);
+      if (!fresh.length) return;
+      for (const x of fresh) this.c.push({ t: x.t, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v ?? 0 });
+      this.symbol = client.instrument;
+      this.error = null;
+      this.saveCandles();
+      this.compute(true);
+    } catch (err) {
+      this.error = err.message;
+      console.warn('[trend] could not update the 15m candles:', err.message);
+    } finally {
+      this.syncing = false;
+    }
+  }
+
+  saveCandles() {
+    const cols = { symbol: this.symbol, venue: 'Exness', tf: '15m', t: [], o: [], h: [], l: [], c: [], v: [] };
+    for (const x of this.c) {
+      cols.t.push(x.t); cols.o.push(x.o); cols.h.push(x.h); cols.l.push(x.l); cols.c.push(x.c); cols.v.push(x.v);
+    }
+    fs.writeFileSync(`${this.file}.tmp`, JSON.stringify(cols));
+    fs.renameSync(`${this.file}.tmp`, this.file);
+  }
+
+  compute(announce) {
+    if (this.c.length < T1.warmup + 1000) return;
+    this.result = runTrend(this.c);
+    this.stopped = null;
+    if (announce) this.announce();
+  }
+
+  usable() {
+    return this.market.source === 'exness' && Boolean(this.result);
+  }
+
+  isPaper(t) {
+    return t.signalTime >= this.state.since;
+  }
+
+  // The trade running now: entered already, or signalled on the last closed
+  // candle and entered at the open of the one forming.
+  position() {
+    const r = this.result;
+    if (!r) return null;
+    let p = null;
+    if (r.open) p = { ...r.open };
+    else if (r.pending) {
+      const live = this.market.get('15m')?.at(-1);
+      const entry = live && live.t === r.pending.time ? live.o : r.pending.ref;
+      const risk = r.pending.dir * (entry - r.pending.stop);
+      if (risk > T1.minRisk * r.pending.atr) p = { dir: r.pending.dir, signalTime: r.pending.signalTime, time: r.pending.time, entry, stop0: r.pending.stop, stop: r.pending.stop, risk, best: entry };
+    }
+    if (!p) return null;
+    const hit = this.stopped?.signalTime === p.signalTime ? this.stopped : null;
+    return { ...p, paper: this.isPaper(p), stoppedAt: hit?.price ?? null };
+  }
+
+  // Tell listeners about anything new since the last closed candle.
+  announce() {
+    const r = this.result;
+    const s = this.state;
+    let changed = false;
+    for (const t of r.trades.slice(-20)) {
+      if (!this.isPaper(t) || s.exited.includes(t.signalTime)) continue;
+      s.exited.push(t.signalTime);
+      delete s.stopSent[t.signalTime];
+      changed = true;
+      this.emit('event', { type: 'exit', trade: this.tradeView(t) });
+    }
+    const p = this.position();
+    if (p?.paper) {
+      if (!s.entered.includes(p.signalTime)) {
+        s.entered.push(p.signalTime);
+        s.stopSent[p.signalTime] = p.stop;
+        changed = true;
+        this.emit('event', { type: 'enter', trade: this.tradeView(p) });
+      } else if (p.dir * (p.stop - (s.stopSent[p.signalTime] ?? p.stop0)) >= Math.max(1, 0.25 * r.now.atr)) {
+        s.stopSent[p.signalTime] = p.stop;
+        changed = true;
+        this.emit('event', { type: 'stop', trade: this.tradeView(p) });
+      }
+    }
+    if (changed) this.saveState();
+  }
+
+  // The candle now forming: has the running trade's stop been touched?
+  onTick(candle) {
+    const p = this.position();
+    if (!p || p.stoppedAt !== null || !this.c.length || candle.t <= this.c[this.c.length - 1].t || candle.t < p.time) return;
+    if (!(p.dir > 0 ? candle.l <= p.stop : candle.h >= p.stop)) return;
+    const price = p.dir > 0 ? Math.min(candle.o, p.stop) : Math.max(candle.o, p.stop);
+    this.stopped = { signalTime: p.signalTime, price };
+    if (!p.paper || this.state.exited.includes(p.signalTime)) return;
+    this.state.exited.push(p.signalTime);
+    delete this.state.stopSent[p.signalTime];
+    this.saveState();
+    const r = (p.dir * (price - p.entry)) / p.risk - T1.cost / p.risk;
+    this.emit('event', { type: 'exit', trade: this.tradeView({ ...p, exit: price, exitTime: candle.t, r }) });
+  }
+
+  tradeView(t) {
+    const done = t.exit !== undefined;
+    return {
+      id: t.signalTime, dir: t.dir, time: t.time, entry: t.entry, stop0: t.stop0, stop: t.stop, risk: t.risk,
+      exit: done ? t.exit : null, exitTime: done ? t.exitTime + TF : null, r: done ? t.r : null,
+      // Dollars for 0.01 lot (1 ounce), after the assumed cost.
+      usd: done ? t.dir * (t.exit - t.entry) - T1.cost : null,
+      paper: this.isPaper(t),
+    };
+  }
+
+  view() {
+    const base = { rules: { breakoutHours: (T1.breakout * TF) / 3600000, stopAtr: T1.stopAtr, trailAtr: T1.trailAtr, cost: T1.cost }, since: this.state.since };
+    if (this.market.source !== 'exness') return { ...base, available: false, reason: 'needs_exness' };
+    if (!this.result) return { ...base, available: false, reason: 'loading' };
+    const r = this.result;
+    const paper = r.trades.filter((t) => this.isPaper(t));
+    const back = r.trades.filter((t) => !this.isPaper(t));
+    const checkFrom = CHOSEN - CHECK_DAYS * 86400000;
+    let sum = 0;
+    const curve = r.trades.map((t) => [Math.floor((t.exitTime + TF) / 1000), +(sum += t.r).toFixed(2)]);
+    const p = this.position();
+    return {
+      ...base,
+      available: true,
+      symbol: this.symbol,
+      lastCandle: this.c[this.c.length - 1].t + TF,
+      now: r.now,
+      position: p ? { ...this.tradeView(p), stoppedAt: p.stoppedAt } : null,
+      paper: { stats: stats(paper), trades: paper.slice(-100).reverse().map((t) => this.tradeView(t)) },
+      backtest: {
+        from: this.c[0].t,
+        checkFrom,
+        design: stats(back.filter((t) => t.time < checkFrom)),
+        check: stats(back.filter((t) => t.time >= checkFrom)),
+        all: stats(back),
+        recent: back.slice(-12).reverse().map((t) => this.tradeView(t)),
+      },
+      curve,
+    };
+  }
+}
+# END OF FILE: server/trendpaper.js
+
+##############################################################################
+# FILE: shared/smc.js
+# Strategy 1 and shared helpers (New York day anchor, swings)
+##############################################################################
+// Strategy 1: order-block retest with a 5-minute confirmation.
+//
+// As described and drawn by the trader (buy side; selling is the mirror image):
+//   Candle 1  any candle.
+//   Candle 2  the order block (OB): a 4H (or 1H) candle that closes bullish.
+//             Its BODY (open to close) is measured: 0 at the close, 1 at the open.
+//   Candle 3  the very next candle. It first trades back down into the body of
+//             candle 2 by at least 50% (deeper is fine, even past 100%), then
+//             turns bullish again (price back above its own open).
+//   Entry     while candle 3 is forming, once it has retested and turned, a 5m
+//             confirmation in the OB direction: a market-structure shift (MSS)
+//             or a change in state of delivery (CISD). Enter at that 5m close.
+//   Stop 100 pips ($10), target 200 pips ($20): 1 : 2.
+//   A 1H order block is traded only in the direction of the latest 4H candle.
+//
+// Everything here uses only candles that had already closed at that moment.
+
+export const S1 = {
+  depth: 0.5, // how far into the OB body the retest must reach (0.5 = 50%)
+  window: 1, // candles after the OB in which the retest and entry may happen
+  swing: 2, // a swing high is higher than the 2 candles on each side
+  stop: 10, // dollars (100 pips)
+  rr: 2,
+  reversal: true, // candle 2 must be the opposite colour of candle 1 (as in the drawings)
+  triggers: ['mss', 'cisd'],
+};
+
+const sign = (x) => (x > 0 ? 1 : x < 0 ? -1 : 0);
+const HOUR = 3600000;
+
+// Gold charts (TradingView, most brokers) start the trading day at 17:00 New
+// York time, so their 4H candles begin at 17:00, 21:00, 01:00 ... New York.
+// US daylight time runs from the second Sunday of March to the first of November.
+export function usDst(t) {
+  const y = new Date(t).getUTCFullYear();
+  const nthSunday = (month, n) => {
+    const first = new Date(Date.UTC(y, month, 1)).getUTCDay();
+    return Date.UTC(y, month, 1 + ((7 - first) % 7) + (n - 1) * 7);
+  };
+  return t >= nthSunday(2, 2) + 7 * HOUR && t < nthSunday(10, 1) + 6 * HOUR;
+}
+// 17:00 New York as an offset into the UTC day.
+export const dayAnchor = (t) => (usDst(t) ? 21 : 22) * HOUR;
+
+// Spot gold is closed from Friday 17:00 to Sunday 18:00 New York.
+export function marketOpen(t) {
+  const s = new Date(t - dayAnchor(t)); // shifted so each trading day starts at 00:00
+  const day = s.getUTCDay(); // 5 starts Friday 17:00 NY, 6 starts Saturday 17:00, 0 starts Sunday 17:00
+  if (day === 5 || day === 6) return false;
+  if (day === 0) return s.getUTCHours() >= 1; // reopens Sunday 18:00 NY
+  return true;
+}
+
+// Keep only the minutes when spot gold trades, so candles match a broker chart.
+export function openMinutes(m1) {
+  const out = { t: [], o: [], h: [], l: [], c: [], v: [], b: [] };
+  for (let i = 0; i < m1.t.length; i++) {
+    if (!marketOpen(m1.t[i])) continue;
+    for (const k of Object.keys(out)) out[k].push(m1[k][i]);
+  }
+  return out;
+}
+
+// Order blocks on one timeframe. dir: +1 bullish, -1 bearish.
+export function orderBlocks(candles, tfMs, opt = S1) {
+  const out = [];
+  for (let k = 1; k < candles.length; k++) {
+    const c = candles[k];
+    const dir = sign(c.c - c.o);
+    if (!dir) continue;
+    if (opt.reversal && sign(candles[k - 1].c - candles[k - 1].o) !== -dir) continue;
+    out.push({ dir, time: c.t + tfMs, start: c.t, open: c.o, close: c.c, index: k });
+  }
+  return out;
+}
+
+// Swing points and "delivery" runs on the 5m candles.
+//   high[i] / low[i]   candle i is a swing point (known `swing` candles later)
+//   upOpen[i]          open of the first candle in the latest run of bullish candles, as of candle i
+//   downOpen[i]        the same for the latest run of bearish candles
+export function structure(m5, swing = S1.swing) {
+  const n = m5.length;
+  const high = new Uint8Array(n);
+  const low = new Uint8Array(n);
+  const upOpen = new Float64Array(n).fill(NaN);
+  const downOpen = new Float64Array(n).fill(NaN);
+  for (let i = 0; i < n; i++) {
+    const bull = m5[i].c > m5[i].o;
+    const bear = m5[i].c < m5[i].o;
+    const prevBull = i > 0 && m5[i - 1].c > m5[i - 1].o;
+    const prevBear = i > 0 && m5[i - 1].c < m5[i - 1].o;
+    upOpen[i] = bull && !prevBull ? m5[i].o : i > 0 ? upOpen[i - 1] : NaN;
+    downOpen[i] = bear && !prevBear ? m5[i].o : i > 0 ? downOpen[i - 1] : NaN;
+    if (i < swing || i >= n - swing) continue;
+    let isHigh = true;
+    let isLow = true;
+    for (let d = 1; d <= swing; d++) {
+      if (!(m5[i].h > m5[i - d].h && m5[i].h >= m5[i + d].h)) isHigh = false;
+      if (!(m5[i].l < m5[i - d].l && m5[i].l <= m5[i + d].l)) isLow = false;
+    }
+    high[i] = isHigh ? 1 : 0;
+    low[i] = isLow ? 1 : 0;
+  }
+  return { high, low, upOpen, downOpen };
+}
+
+// First index whose candle opens at or after `time`.
+export function firstAt(candles, time) {
+  let lo = 0;
+  let hi = candles.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (candles[mid].t < time) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+// Walk the 5m candles of the retest window and return the entry, if any.
+export function findEntry(ob, m5, st, tfMs, opt = S1) {
+  const step = m5.length > 1 ? m5[1].t - m5[0].t : 300000;
+  const end = ob.time + opt.window * tfMs;
+  const reach = ob.close - opt.depth * (ob.close - ob.open); // 50% back into the body
+  const useMss = opt.triggers.includes('mss');
+  const useCisd = opt.triggers.includes('cisd');
+  let armed = false;
+  let swing = null; // latest unbroken swing against us, formed since the OB candle opened
+  let htfStart = -1;
+  let htfOpen = NaN;
+  for (let j = firstAt(m5, ob.start); j < m5.length && m5[j].t + step <= end; j++) {
+    const bar = m5[j];
+    const p = j - opt.swing; // the newest candle that can be confirmed as a swing by now
+    if (p >= 0 && m5[p].t >= ob.start) {
+      if (ob.dir > 0 && st.high[p]) swing = m5[p].h;
+      if (ob.dir < 0 && st.low[p]) swing = m5[p].l;
+    }
+    const mss = swing !== null && ob.dir * (bar.c - swing) > 0;
+    if (bar.t >= ob.time) {
+      // Open of the higher-timeframe candle now forming (candle 3).
+      const hs = ob.time + Math.floor((bar.t - ob.time) / tfMs) * tfMs;
+      if (hs !== htfStart) {
+        htfStart = hs;
+        htfOpen = bar.o;
+      }
+      if (ob.dir > 0 ? bar.l <= reach : bar.h >= reach) armed = true;
+      // CISD: a close through the open of the run of candles that made the retest.
+      const level = j > 0 ? (ob.dir > 0 ? st.downOpen[j - 1] : st.upOpen[j - 1]) : NaN;
+      const cisd = ob.dir * (bar.c - bar.o) > 0 && ob.dir * (bar.c - level) > 0 && ob.dir * (m5[j - 1].c - level) <= 0;
+      const turned = ob.dir * (bar.c - htfOpen) > 0; // candle 3 is back in the OB's colour
+      if (armed && turned && ((useMss && mss) || (useCisd && cisd))) {
+        return { index: j, time: bar.t + step, price: bar.c, reach, trigger: mss && cisd ? 'both' : mss ? 'mss' : 'cisd' };
+      }
+    }
+    if (mss) swing = null; // broken: the next shift needs a new swing
+  }
+  return null;
+}
+
+// Every setup the rules produce, in time order.
+export function setups({ m5, h1, h4, timeframe, aligned = true, st = structure(m5, S1.swing) }, opt = S1) {
+  const tfMs = timeframe === '4h' ? 14400000 : 3600000;
+  const blocks = orderBlocks(timeframe === '4h' ? h4 : h1, tfMs, opt);
+  const out = [];
+  let b = -1;
+  for (const ob of blocks) {
+    if (timeframe === '1h' && aligned) {
+      // Direction of the latest 4H candle that had closed when this 1H OB closed.
+      while (b + 1 < h4.length && h4[b + 1].t + 14400000 <= ob.time) b++;
+      if (b < 0 || sign(h4[b].c - h4[b].o) !== ob.dir) continue;
+    }
+    const entry = findEntry(ob, m5, st, tfMs, opt);
+    if (entry) out.push({ timeframe, dir: ob.dir, ob, ...entry });
+  }
+  return out.sort((x, y) => x.time - y.time);
+}
+
+// Play the setups out on 5m candles with a fixed stop and target. One trade at
+// a time; when a candle touches both stop and target, the stop is assumed first.
+export function playOut(list, m5, opt = S1) {
+  const step = m5.length > 1 ? m5[1].t - m5[0].t : 300000;
+  const trades = [];
+  let busyUntil = -Infinity;
+  for (const s of list) {
+    if (s.time < busyUntil) continue;
+    const stop = s.price - s.dir * opt.stop;
+    const target = s.price + s.dir * opt.stop * opt.rr;
+    const trade = { ...s, entry: s.price, stop, target, risk: opt.stop, done: false, res: null };
+    for (let j = s.index + 1; j < m5.length; j++) {
+      const bar = m5[j];
+      if (s.dir > 0 ? bar.l <= stop : bar.h >= stop) trade.res = 'sl';
+      else if (s.dir > 0 ? bar.h >= target : bar.l <= target) trade.res = 'tp';
+      if (trade.res) {
+        trade.done = true;
+        trade.exitTime = bar.t + step;
+        trade.r = trade.res === 'tp' ? opt.rr : -1;
+        break;
+      }
+    }
+    trades.push(trade);
+    busyUntil = trade.done ? trade.exitTime : Infinity;
+  }
+  return trades;
+}
+# END OF FILE: shared/smc.js
+
+##############################################################################
+# FILE: shared/sweep.js
+# Strategy 2
+##############################################################################
+// Strategy 2: liquidity sweep, 1-minute market-structure shift, candle close
+// inside the gap or order block, in the direction of the big trend.
+//
+// As described by the trader (sell side; buying is the mirror image):
+//   0. Big trend: only sell when the higher timeframe is falling (`trend`).
+//   1. Liquidity: a swing high on the 15m or 30m chart (higher than the two
+//      candles on each side).
+//   2. Sweep: price trades above that high.
+//   3. Confirmation: within 30 minutes, a 1m candle closes back below the high
+//      with a market-structure shift (MSS): a close under the swing low the
+//      sweep started from, that is the last 1m swing low before the sweep high.
+//   4. Entry: price comes back up and a 1m candle CLOSES inside the fair value
+//      gap (FVG) left by the drop, or inside the order block (the last up
+//      candle before the drop). Enter at that close. Cancelled after 30
+//      minutes or if price makes a new high first.
+//   5. Stop: $10 (100 pips) from the entry.
+//   6. Target: $15 to $20 from the entry (1 : 1.5 to 1 : 2).
+//
+// Earlier versions are still here as options, for comparison: `entry: 'retest'`
+// (a limit order at the edge of the gap), `entry: 'market'`, CISD as a trigger,
+// `stop: 'sweep'` and `target: 'range'` (the trader's first drawing).
+//
+// Everything here uses only candles that had already closed at that moment.
+
+import { ema } from './indicators.js';
+import { firstAt } from './smc.js';
+
+const MIN = 60000;
+
+export const S2 = {
+  swing: 2,
+  maxAge: 24 * 60 * MIN, // a swing high stops being a target after a day
+  confirmWindow: 30 * MIN,
+  retestWindow: 30 * MIN,
+  stop: 10, // dollars from entry, or 'sweep': just beyond the sweep extreme
+  buffer: 1.5, // dollars beyond the sweep extreme, for stop: 'sweep'
+  triggers: ['mss'], // 'mss' and/or 'cisd'
+  mssFrom: 'sweep', // the level an MSS must break. 'sweep': the last 1m swing before the sweep extreme. 'latest': the newest 1m swing, even one formed after the sweep
+  mssLookback: 120, // how far back (1m candles) that swing may be
+  target: 2, // reward-to-risk (2 = $20 with a $10 stop), or 'range': the far side of the swept range
+  entry: 'close', // 'close': a 1m candle closes inside the FVG or OB. 'retest': limit order at its edge. 'market': at the confirmation
+  obLookback: 30, // how far back (1m candles) to look for the order-block candle
+  trend: null, // (time) => 1 up, -1 down, 0 unclear. Trades against it are skipped
+  minRR: 0, // skip setups whose target is closer than this multiple of the risk
+  overlap: false, // true: list every setup, even while another trade is open (for review)
+};
+
+// The rule as it was before the trader's change of 25 Nov 2026.
+export const S2_V1 = { ...S2, triggers: ['mss', 'cisd'], entry: 'retest', mssFrom: 'latest' };
+
+// Big trend: the last closed candle of a higher timeframe against its EMA.
+export function emaTrend(candles, tfMs, period = 50) {
+  const e = ema(candles.map((c) => c.c), period);
+  return (time) => {
+    let k = firstAt(candles, time) - 1;
+    while (k >= 0 && candles[k].t + tfMs > time) k--;
+    return k < period ? 0 : Math.sign(candles[k].c - e[k]);
+  };
+}
+
+// Several trend readings as one: a direction only when all of them agree.
+export function allAgree(...trends) {
+  return (time) => {
+    const first = trends[0](time);
+    return trends.every((f) => f(time) === first) ? first : 0;
+  };
+}
+
+// The trader's big trend: the 1h and the 4h chart must point the same way
+// (each one: its last closed candle against its EMA50). 4h candles start at
+// 17:00 New York, like the trader's chart; pass that anchor in.
+export function bigTrend(h1, h4) {
+  const HOUR = 60 * MIN;
+  return allAgree(emaTrend(h1, HOUR, 50), emaTrend(h4, 4 * HOUR, 50));
+}
+export const BIG_TREND_NAME = '1H + 4H EMA50';
+
+// Swing highs (dir -1: selling opportunities) and swing lows (dir +1) of one
+// timeframe, with the moment each became known.
+export function liquidityLevels(candles, tfMs, st, swing = S2.swing, tf = '') {
+  const out = [];
+  for (let p = swing; p < candles.length - swing; p++) {
+    const knownAt = candles[p + swing].t + tfMs;
+    if (st.high[p]) out.push({ dir: -1, price: candles[p].h, pivotTime: candles[p].t, knownAt, tf });
+    if (st.low[p]) out.push({ dir: 1, price: candles[p].l, pivotTime: candles[p].t, knownAt, tf });
+  }
+  return out.sort((a, b) => a.knownAt - b.knownAt);
+}
+
+// The most recent fair value gap in direction `dir` whose third candle lies in
+// [from, to]. A bearish gap (dir -1): the low of candle 1 is above the high of
+// candle 3. `near` is the edge a retest reaches first.
+export function findFvg(c, from, to, dir) {
+  for (let k = to; k >= Math.max(from, 2); k--) {
+    if (dir < 0 && c[k - 2].l > c[k].h) return { index: k, near: c[k].h, far: c[k - 2].l };
+    if (dir > 0 && c[k - 2].h < c[k].l) return { index: k, near: c[k].l, far: c[k - 2].h };
+  }
+  return null;
+}
+
+// The order block of a move in direction `dir` that started at candle `at`:
+// the last candle of the opposite colour at or before it. For a drop (dir -1)
+// that is the last up candle; a retest from below reaches its low first.
+export function findOb(c, at, dir, lookback = S2.obLookback) {
+  for (let k = at; k >= Math.max(0, at - lookback); k--) {
+    if (dir < 0 && c[k].c > c[k].o) return { index: k, near: c[k].l, far: c[k].h };
+    if (dir > 0 && c[k].c < c[k].o) return { index: k, near: c[k].h, far: c[k].l };
+  }
+  return null;
+}
+
+export function simulate2(c1, levels, st, opt = S2) {
+  const trades = [];
+  const active = []; // swing highs and lows not yet swept
+  const useMss = opt.triggers.includes('mss');
+  const useCisd = opt.triggers.includes('cisd');
+  const live = []; // open trades
+  let pendings = []; // limit orders waiting for the retest
+  const watch = { '-1': null, 1: null }; // a sweep waiting for confirmation, per direction
+  let next = 0;
+  let lastLow = null; // latest unbroken 1m swing low / high, for MSS
+  let lastHigh = null;
+  let lastLowIdx = -1;
+  let lastHighIdx = -1;
+  // For every candle, the latest 1m swing low / high at or before it.
+  const prevLow = new Int32Array(c1.length).fill(-1);
+  const prevHigh = new Int32Array(c1.length).fill(-1);
+  for (let k = 0; k < c1.length; k++) {
+    prevLow[k] = st.low[k] ? k : k > 0 ? prevLow[k - 1] : -1;
+    prevHigh[k] = st.high[k] ? k : k > 0 ? prevHigh[k - 1] : -1;
+  }
+
+  // Build the trade for a confirmed setup, with everything the engine saw.
+  // `i` is the entry candle, `ci` the confirmation candle.
+  const plan = (i, ci, w, entry, kind, trigger, runOpen, zone, mss) => {
+    const d = w.dir;
+    const sl = opt.stop === 'sweep' ? w.extreme - d * opt.buffer : entry - d * opt.stop;
+    const risk = Math.abs(entry - sl);
+    let tp;
+    if (opt.target === 'range') {
+      tp = d < 0 ? Infinity : -Infinity;
+      for (let k = firstAt(c1, w.level.pivotTime); k <= w.sweepIdx; k++) tp = d < 0 ? Math.min(tp, c1[k].l) : Math.max(tp, c1[k].h);
+    } else tp = entry + d * opt.target * risk;
+    const rr = (d * (tp - entry)) / risk;
+    if (!(rr > 0) || rr < opt.minRR || risk <= 0) return null;
+    // Where the run that made the extreme began (the candle whose open is the CISD level).
+    let runStart = w.extremeIdx;
+    while (runStart > 0 && w.extremeIdx - runStart < 120 && c1[runStart].o !== runOpen) runStart--;
+    return {
+      dir: d, index: i, time: c1[i].t + MIN, entry, sl, tp, risk, rr, kind, trigger,
+      tf: w.level.tf, level: w.level.price, levelTime: w.level.pivotTime,
+      sweepTime: c1[w.sweepIdx].t, extreme: w.extreme, extremeTime: c1[w.extremeIdx].t,
+      confirmTime: c1[ci].t, cisdLevel: runOpen, cisdTime: c1[runStart].t,
+      mssLevel: mss ? mss.level : null, mssTime: mss ? mss.time : null,
+      zone: zone ? { near: zone.near, far: zone.far, time: zone.time } : null,
+      trend: opt.trend ? d : 0,
+      done: false, res: null,
+    };
+  };
+
+  for (let i = 1; i < c1.length; i++) {
+    const bar = c1[i];
+    while (next < levels.length && levels[next].knownAt <= bar.t) active.push(levels[next++]);
+
+    // 1m structure known by now.
+    const p = i - opt.swing;
+    if (p >= 0) {
+      if (st.low[p]) {
+        lastLow = c1[p].l;
+        lastLowIdx = p;
+      }
+      if (st.high[p]) {
+        lastHigh = c1[p].h;
+        lastHighIdx = p;
+      }
+    }
+    const mssDown = lastLow !== null && bar.c < lastLow;
+    const mssUp = lastHigh !== null && bar.c > lastHigh;
+
+    // Open trades: stop first if the candle touches both.
+    for (let k = live.length - 1; k >= 0; k--) {
+      const t = live[k];
+      if (t.dir < 0 ? bar.h >= t.sl : bar.l <= t.sl) t.res = 'sl';
+      else if (t.dir < 0 ? bar.l <= t.tp : bar.h >= t.tp) t.res = 'tp';
+      if (t.res) {
+        t.done = true;
+        t.exitTime = bar.t + MIN;
+        t.r = t.res === 'tp' ? t.rr : -1;
+        live.splice(k, 1);
+      }
+    }
+
+    // Setups waiting for the retest.
+    if (pendings.length) {
+      const keep = [];
+      for (const pd of pendings) {
+        const d = pd.dir;
+        const newExtreme = d < 0 ? bar.h > pd.extreme : bar.l < pd.extreme;
+        if (bar.t >= pd.expires || newExtreme) continue;
+        let t = null;
+        if (pd.zones) {
+          // Entry when this candle closes inside the gap or the order block.
+          const z = pd.zones.find((x) => bar.c >= Math.min(x.near, x.far) && bar.c <= Math.max(x.near, x.far));
+          if (!z) {
+            keep.push(pd);
+            continue;
+          }
+          t = plan(i, pd.confirmIdx, pd.w, bar.c, z.kind, pd.trigger, pd.runOpen, z, pd.mss);
+        } else {
+          // A resting limit order at the edge of the zone.
+          if (d < 0 ? bar.l <= pd.tp : bar.h >= pd.tp) continue; // reached the target without us
+          if (!(d < 0 ? bar.h >= pd.entry : bar.l <= pd.entry)) {
+            keep.push(pd);
+            continue;
+          }
+          t = { ...pd.trade, index: i, time: bar.t + MIN };
+        }
+        if (!t) continue;
+        trades.push(t);
+        live.push(t);
+        if (!opt.overlap) watch[-1] = watch[1] = null;
+      }
+      pendings = keep;
+    }
+
+    const busy = !opt.overlap && (live.length > 0 || pendings.length > 0);
+
+    // Sweeps: levels this candle traded through. They are used up either way.
+    let swept = null;
+    let both = false;
+    for (let k = active.length - 1; k >= 0; k--) {
+      const lv = active[k];
+      const through = lv.dir < 0 ? bar.h > lv.price : bar.l < lv.price;
+      if (through || lv.pivotTime < bar.t - opt.maxAge) {
+        active.splice(k, 1);
+        if (!through) continue;
+        if (swept && swept.dir !== lv.dir) both = true;
+        // Keep the outermost level swept in this candle.
+        if (!swept || (lv.dir < 0 ? lv.price > swept.price : lv.price < swept.price)) swept = lv;
+      }
+    }
+    if (swept && !both && !busy) {
+      const d = swept.dir;
+      const w = watch[d];
+      if (w) {
+        w.level = swept;
+        w.sweepIdx = i;
+        w.expires = bar.t + opt.confirmWindow;
+      } else {
+        watch[d] = { dir: d, level: swept, sweepIdx: i, extreme: d < 0 ? bar.h : bar.l, extremeIdx: i, expires: bar.t + opt.confirmWindow };
+        if (!opt.overlap) watch[-d] = null;
+      }
+    }
+
+    // Confirmation of a sweep.
+    if (!busy) {
+      for (const d of [-1, 1]) {
+        const w = watch[d];
+        if (!w) continue;
+        if (d < 0 ? bar.h >= w.extreme : bar.l <= w.extreme) {
+          w.extreme = d < 0 ? bar.h : bar.l;
+          w.extremeIdx = i;
+        }
+        if (bar.t > w.expires) {
+          watch[d] = null;
+          continue;
+        }
+        // CISD level: the open of the first candle of the run that made the sweep
+        // extreme. Small counter-candles after the extreme do not move it.
+        const runOpen = d < 0 ? st.upOpen[w.extremeIdx] : st.downOpen[w.extremeIdx];
+        const cisd = d * (bar.c - runOpen) > 0;
+        let mss = d < 0 ? mssDown : mssUp;
+        let broke = !mss ? null : d < 0 ? { level: lastLow, time: c1[lastLowIdx].t } : { level: lastHigh, time: c1[lastHighIdx].t };
+        if (opt.mssFrom === 'sweep') {
+          // The swing the sweep leg started from: for a swept high, the last 1m
+          // swing low before the sweep high (and already known at this candle).
+          const prev = d < 0 ? prevLow : prevHigh;
+          let p = w.extremeIdx > 0 ? prev[w.extremeIdx - 1] : -1;
+          while (p >= 0 && p + opt.swing > i) p = p > 0 ? prev[p - 1] : -1;
+          const level = p < 0 || w.extremeIdx - p > opt.mssLookback ? NaN : d < 0 ? c1[p].l : c1[p].h;
+          mss = d * (bar.c - level) > 0;
+          broke = mss ? { level, time: c1[p].t } : null;
+        }
+        const back = d * (bar.c - w.level.price) > 0; // closed back inside the swept level
+        if (!(back && ((useMss && mss) || (useCisd && cisd)))) continue;
+        // Named after the triggers in use: a CISD that is not asked for is not reported.
+        const trigger = useMss && mss ? (useCisd && cisd ? 'both' : 'mss') : 'cisd';
+        if (opt.trend && opt.trend(bar.t + MIN) !== d) {
+          watch[d] = null; // against the big trend
+          continue;
+        }
+        if (opt.entry === 'market') {
+          const t = plan(i, i, w, bar.c, 'market', trigger, runOpen, null, broke);
+          if (t) {
+            trades.push(t);
+            live.push(t);
+          }
+        } else if (opt.entry === 'close') {
+          // Zones still ahead of price: the latest gap of the move, and the order block.
+          const zones = [];
+          const fvg = findFvg(c1, w.extremeIdx + 1, i, d);
+          if (fvg && d * (bar.c - fvg.near) > 0) zones.push({ kind: 'fvg', near: fvg.near, far: fvg.far, time: c1[fvg.index - 2].t });
+          const ob = findOb(c1, w.extremeIdx, d, opt.obLookback);
+          if (ob && d * (bar.c - ob.near) > 0) zones.push({ kind: 'ob', near: ob.near, far: ob.far, time: c1[ob.index].t });
+          if (zones.length) pendings.push({ dir: d, zones, extreme: w.extreme, expires: bar.t + MIN + opt.retestWindow, w: { ...w }, trigger, runOpen, confirmIdx: i, mss: broke });
+        } else {
+          // Retest price: the near edge of the latest FVG in the move, else the order block.
+          let fvg = findFvg(c1, w.extremeIdx + 1, i, d);
+          let entry = fvg ? fvg.near : NaN;
+          let kind = 'fvg';
+          if (!(d * (bar.c - entry) > 0)) {
+            entry = runOpen; // the open of the run that made the extreme
+            kind = 'ob';
+            fvg = null;
+          }
+          if (d * (bar.c - entry) > 0) {
+            const t = plan(i, i, w, entry, kind, trigger, runOpen, fvg && { near: fvg.near, far: fvg.far, time: c1[fvg.index - 2].t }, broke);
+            if (t) pendings.push({ dir: d, entry, extreme: w.extreme, tp: t.tp, expires: bar.t + MIN + opt.retestWindow, trade: t });
+          }
+        }
+        watch[d] = null;
+        if (!opt.overlap) break;
+      }
+    }
+    if (mssDown) lastLow = null;
+    if (mssUp) lastHigh = null;
+  }
+  return trades;
+}
+# END OF FILE: shared/sweep.js
+
+##############################################################################
+# FILE: server/setups.js
+# Strategy 2 setups for the Review page
+##############################################################################
+// Strategy 2 setups for the Review page: what the engine saw, on the same
+// one-minute prices the trader looks at, plus the trader's own verdict on each.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { config } from './config.js';
+import { store } from './store.js';
+import { aggregate } from '../shared/orderflow.js';
+import { dayAnchor, firstAt, openMinutes, structure } from '../shared/smc.js';
+import { BIG_TREND_NAME, S2, bigTrend, liquidityLevels, simulate2 } from '../shared/sweep.js';
+
+const MIN = 60000;
+const HOUR = 60 * MIN;
+const WARMUP_DAYS = 30; // extra history so the 4h trend average has settled
+const FILE = path.join(config.dataDir, 'exness-1m.json');
+const KEYS = ['t', 'o', 'h', 'l', 'c', 'v', 'b'];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export const REVIEW_REASONS = ['trend', 'sweep', 'weak', 'time', 'level', 'room', 'other'];
+
+export class Setups {
+  constructor(market, flow) {
+    this.market = market;
+    this.flow = flow;
+    this.ex = null; // Exness one-minute candles, as columns
+    this.cache = null;
+    this.syncing = false;
+    this.savedAt = Date.now();
+  }
+
+  start() {
+    try {
+      const cols = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+      if (Array.isArray(cols.t)) this.ex = cols;
+    } catch { /* not downloaded yet */ }
+    setInterval(() => this.syncExness(), 60000);
+    setTimeout(() => this.syncExness(), 15000);
+  }
+
+  // Keep the Exness minutes current, through the live feed's own API client.
+  async syncExness() {
+    const client = this.market.source === 'exness' && this.market.ready() ? this.market.feed?.client : null;
+    if (this.syncing || !client?.accessPoint) return;
+    this.syncing = true;
+    try {
+      if (!this.ex || this.ex.symbol !== client.instrument) this.ex = { symbol: client.instrument, venue: 'Exness', t: [], o: [], h: [], l: [], c: [], v: [], b: [] };
+      const cols = this.ex;
+      const lastT = cols.t.length ? cols.t[cols.t.length - 1] : Date.now() - 45 * 1440 * MIN;
+      let need = Math.min(Math.ceil((Date.now() - lastT) / MIN) + 3, 45 * 1440);
+      let from = Date.now();
+      const got = new Map();
+      while (need > 0) {
+        const n = Math.min(1000, need);
+        const batch = await client.candles('M1', n, from);
+        if (!batch.length) break;
+        for (const c of batch) got.set(c.t, c);
+        need -= n;
+        if (batch[0].t <= lastT || batch[0].t >= from) break;
+        from = batch[0].t;
+        if (need > 0) await sleep(1500);
+      }
+      // The newest stored minute may have been unfinished: replace it.
+      if (cols.t.length) for (const k of KEYS) cols[k].pop();
+      const after = cols.t.length ? cols.t[cols.t.length - 1] : -Infinity;
+      for (const c of [...got.values()].sort((a, b) => a.t - b.t)) {
+        if (c.t <= after) continue;
+        cols.t.push(c.t); cols.o.push(c.o); cols.h.push(c.h); cols.l.push(c.l); cols.c.push(c.c); cols.v.push(c.v); cols.b.push(0);
+      }
+      this.cache = null;
+      if (Date.now() - this.savedAt > 15 * 60000) {
+        fs.writeFileSync(`${FILE}.tmp`, JSON.stringify(cols));
+        fs.renameSync(`${FILE}.tmp`, FILE);
+        this.savedAt = Date.now();
+      }
+    } catch (err) {
+      console.warn('[setups] could not update Exness minutes:', err.message);
+    } finally {
+      this.syncing = false;
+    }
+  }
+
+  // The one-minute candles that match the site's price source.
+  minutes() {
+    if (this.market.source === 'exness' && this.ex?.t.length) return { cols: this.ex, venue: `Exness ${this.ex.symbol}` };
+    if (this.market.source !== 'exness' && this.flow.ready) return { cols: this.flow.m1, venue: `Binance ${config.symbol}` };
+    return null;
+  }
+
+  compute(days = 30) {
+    const src = this.minutes();
+    if (!src) return null;
+    const n = src.cols.t.length;
+    const key = `${src.venue}:${n}:${src.cols.t[n - 1]}:${src.cols.c[n - 1]}`;
+    if (this.cache?.key === key || (this.cache && Date.now() - this.cache.at < 30000 && this.cache.venue === src.venue)) return this.cache;
+    const start = firstAtColumn(src.cols.t, Date.now() - (days + WARMUP_DAYS) * 1440 * MIN);
+    const slice = {};
+    for (const k of KEYS) slice[k] = src.cols[k].slice(start);
+    const m1 = openMinutes(slice);
+    const c1 = aggregate(m1, MIN);
+    const levels = [15, 30].flatMap((m) => {
+      const tf = aggregate(m1, m * MIN);
+      return liquidityLevels(tf, m * MIN, structure(tf, S2.swing), S2.swing, `${m}m`);
+    }).sort((a, b) => a.knownAt - b.knownAt);
+    // overlap: every setup is listed, even if an earlier trade was still open.
+    // The big trend the setups must follow: 1h and 4h pointing the same way.
+    const trend = bigTrend(aggregate(m1, HOUR), aggregate(m1, 4 * HOUR, dayAnchor));
+    const trades = simulate2(c1, levels, structure(c1, S2.swing), { ...S2, trend, overlap: true });
+    const since = Date.now() - days * 1440 * MIN;
+    // Ids carry the rule version ("2": candle close inside the FVG or OB), so
+    // verdicts given under the earlier rule never attach to these setups.
+    const setups = trades.filter((t) => t.time >= since).map((t) => {
+      const byMss = t.trigger !== 'cisd';
+      return {
+        id: `${t.dir > 0 ? 'B' : 'S'}2-${t.levelTime}-${t.sweepTime}-${t.confirmTime}`,
+        dir: t.dir, tf: t.tf, level: t.level, levelTime: t.levelTime,
+        sweepTime: t.sweepTime, extreme: t.extreme, extremeTime: t.extremeTime,
+        confirmTime: t.confirmTime, trigger: byMss ? 'mss' : 'cisd',
+        confirmLevel: byMss ? t.mssLevel : t.cisdLevel, confirmLevelTime: byMss ? t.mssTime : t.cisdTime,
+        kind: t.kind, zone: t.zone, entry: t.entry, entryTime: t.time - MIN, sl: t.sl, tp: t.tp,
+        res: t.res, exitTime: t.exitTime ?? null, r: t.done ? t.r : null,
+      };
+    }).reverse();
+    this.cache = { key, at: Date.now(), venue: src.venue, c1, setups };
+    return this.cache;
+  }
+
+  list() {
+    const data = this.compute();
+    if (!data) return null;
+    const reviews = store.reviews();
+    const setups = data.setups.map((s) => ({ ...s, review: reviews[s.id] ?? null }));
+    const group = (vote) => {
+      const g = setups.filter((s) => (s.review?.vote ?? null) === vote);
+      const closed = g.filter((s) => s.r !== null);
+      return { n: g.length, closed: closed.length, wins: closed.filter((s) => s.res === 'tp').length, netR: closed.reduce((a, s) => a + s.r, 0) };
+    };
+    const reasons = {};
+    for (const s of setups) for (const r of s.review?.reasons ?? []) reasons[r] = (reasons[r] ?? 0) + 1;
+    return { venue: data.venue, rules: { stop: S2.stop, target: S2.stop * S2.target, trend: BIG_TREND_NAME }, setups, summary: { up: group('up'), down: group('down'), open: group(null), reasons } };
+  }
+
+  // One-minute candles between two times, for drawing a setup.
+  candles(from, to) {
+    const data = this.compute();
+    if (!data) return null;
+    const a = firstAt(data.c1, from);
+    const b = Math.min(firstAt(data.c1, to + 1), a + 900);
+    return data.c1.slice(a, b).map((c) => ({ t: c.t, o: c.o, h: c.h, l: c.l, c: c.c }));
+  }
+}
+
+function firstAtColumn(t, time) {
+  let lo = 0;
+  let hi = t.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (t[mid] < time) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+# END OF FILE: server/setups.js
+
+##############################################################################
+# FILE: shared/ob1m.js
+# OB1, the bot entry rule
+##############################################################################
+// The trader's 1-minute order-block rule ("OB1"), the version they chose on
+// 25 Nov 2026 after seeing the test table (scripts/ob1m.js, first row).
+//
+// Selling (buying is the mirror image):
+//   1. Candle 1 closes bullish.
+//   2. Candle 2 closes bearish: that is the order block.
+//   3. During candle 3, the moment price trades under candle 2's low: sell.
+//      If candle 3 never gets there, there is no trade.
+//   4. Stop: just above the higher of the highs of candles 1 and 2.
+//   5. Target: 3 times the risk.
+//
+// One trade at a time. Optional conditions the trader can switch on: follow
+// the 15m trend, follow the 1H trend, a minimum height for the order block, and
+// a Stochastic that is turning out of its zone. On six months of Exness prices
+// with the measured $0.22 spread the bare rule loses; see scripts/ob-edge.js for
+// what each condition changes.
+
+import { ema, stochastic } from './indicators.js';
+import { group, readHigher } from './trend.js';
+
+const MIN = 60000;
+
+export const OB1 = {
+  name: 'OB1',
+  tf: MIN,
+  rr: 3,
+  buffer: 0.05, // dollars beyond the candles, for the stop
+  minRisk: 0.5, // dollars; a stop closer than this is not tradable against the spread
+  // The trader's own exits, in dollars of price ("1 number" = $1). 0 switches one off.
+  tpUsd: 0, // fixed target distance; 0 = `rr` times the risk
+  slUsd: 0, // fixed stop distance; 0 = behind the order block
+  beTrigger: 0, // once the trade is this far in profit...
+  beLock: 0, // ...the stop moves to the entry plus this much
+  beTriggerR: 0, // the same trigger measured in R (1 = profit equal to the risk); when set it replaces beTrigger
+  legs: 1, // 3 = three positions per entry, with targets at 1R, 2R and 3R
+  // Follow the 15m trend: sells only while it is bearish, buys only while bullish.
+  trend15: false,
+  trendPeriod: 50, // bullish = the last closed 15m candle closed above its EMA50
+  minHigher: 60, // closed 15m / 1H candles needed before a trend is trusted
+  trend1h: false, // the 1H trend (same reading on 1H candles) must agree as well
+  // Skip small order blocks: the distance from the entry level to the far side
+  // of candles 1 and 2 must be at least this many dollars. 0 = any size.
+  minSl: 0,
+  // Stochastic(14,3,3) on the 1m chart must be turning out of its zone on candle 2:
+  // for a buy, %K was under 20 within the last 5 candles and is now above %D.
+  stoch: false,
+  stochPeriod: 14,
+  stochSmooth: 3,
+  stochSignal: 3,
+  stochZone: 20,
+  stochBack: 5,
+  warmup: 400,
+  cost: 0.22, // backtest only: spread per trade, dollars
+};
+
+const colour = (x) => Math.sign(x.c - x.o);
+
+// The 15m trend as each 1m candle closes: +1 bullish, -1 bearish, 0 not known yet.
+// Read from the last 15m candle that had fully closed, against its EMA50.
+export function trend15Of(c, opt = OB1) {
+  const m15 = group(c, 15 * MIN);
+  const cl = m15.map((x) => x.c);
+  const e = ema(cl, opt.trendPeriod);
+  return readHigher(c, opt.tf, m15, 15 * MIN, opt.minHigher, (k) => Math.sign(cl[k] - e[k]));
+}
+
+// The same reading on 1H candles.
+export function trend1hOf(c, opt = OB1) {
+  const h1 = group(c, 60 * MIN);
+  const cl = h1.map((x) => x.c);
+  const e = ema(cl, opt.trendPeriod);
+  return readHigher(c, opt.tf, h1, 60 * MIN, opt.minHigher, (k) => Math.sign(cl[k] - e[k]));
+}
+
+// Candles `one` and `two` have closed. The order to arm for the next candle, or null.
+// `height` is how tall the order block is: entry level to the far side of both candles.
+export function setupOf(one, two, opt = OB1) {
+  const d = colour(two);
+  if (!d || colour(one) !== -d) return null;
+  const edge = d > 0 ? Math.min(one.l, two.l) : Math.max(one.h, two.h);
+  const level = d > 0 ? two.h : two.l;
+  return { dir: d, level, stop: edge - d * opt.buffer, height: d * (level - edge) };
+}
+
+// The optional conditions, prepared once for a list of candles. `blocked(i, s)`
+// says why the setup `s` whose candle 2 is candle i is refused, or null.
+export function conditions(c, opt = OB1) {
+  const m15 = trend15Of(c, opt);
+  const h1 = trend1hOf(c, opt);
+  const st = stochastic(c.map((x) => x.h), c.map((x) => x.l), c.map((x) => x.c), opt.stochPeriod, opt.stochSmooth, opt.stochSignal);
+  // Turned so that a low value always favours the trade: for a sell, 100 - value.
+  const side = (v, d) => (d > 0 ? v : 100 - v);
+  const turning = (i, d) => {
+    if (!(side(st.k[i], d) > side(st.d[i], d))) return false;
+    for (let k = Math.max(0, i - opt.stochBack); k <= i; k++) if (side(st.k[k], d) < opt.stochZone) return true;
+    return false;
+  };
+  return {
+    m15, h1, k: st.k, d: st.d,
+    blocked(i, s) {
+      if (opt.trend15 && m15[i] !== s.dir) return 'trend15';
+      if (opt.trend1h && h1[i] !== s.dir) return 'trend1h';
+      if (opt.minSl > 0 && s.height < opt.minSl) return 'small';
+      if (opt.stoch && !turning(i, s.dir)) return 'stoch';
+      return null;
+    },
+  };
+}
+
+// What the rule sees after the newest closed candle: the trigger to watch
+// during the next minute (or null), and a few facts for the page.
+export function obNow(c, opt = OB1) {
+  const n = c.length;
+  if (n < 3) return { trigger: null, now: null };
+  const one = c[n - 2];
+  const two = c[n - 1];
+  const s = setupOf(one, two, opt);
+  const cond = conditions(c, opt);
+  const i = n - 1;
+  // An order block that fails a condition the trader switched on is left alone.
+  const blocked = s ? cond.blocked(i, s) : null;
+  const now = {
+    time: two.t + opt.tf, close: two.c, one: colour(one), two: colour(two),
+    level: s?.level ?? null, stop: s?.stop ?? null, height: s?.height ?? null,
+    m15: cond.m15[i], h1: cond.h1[i], k: cond.k[i], d: cond.d[i], blocked,
+  };
+  if (!s || blocked) return { trigger: null, now };
+  return {
+    // `time` names the order block (candle 2); the trigger dies when candle 3 closes.
+    trigger: { ...s, time: two.t, expires: two.t + 2 * opt.tf, rr: opt.rr, minRisk: opt.minRisk },
+    now,
+  };
+}
+
+// How far in profit (dollars) a trade must be before its stop moves, and where
+// the stop then goes. 0 = never. Shared by the backtest and the bot.
+export function breakEvenFor(dir, entry, risk, opt = OB1) {
+  const trigger = opt.beTriggerR > 0 ? opt.beTriggerR * risk : opt.beTrigger;
+  if (!(trigger > 0)) return null;
+  // The locked profit has to sit inside the move that triggers it.
+  const lock = opt.beLock < trigger ? opt.beLock : 0;
+  return { trigger, stop: entry + dir * lock };
+}
+
+// Where a trade's stop and target go, given the fill. Shared by the backtest and the bot.
+export function exitsFor(dir, entry, obStop, opt = OB1) {
+  const stop = opt.slUsd > 0 ? entry - dir * opt.slUsd : obStop;
+  const risk = dir * (entry - stop);
+  const tp = opt.tpUsd > 0 ? entry + dir * opt.tpUsd : entry + dir * opt.rr * risk;
+  return { stop, risk, tp };
+}
+
+// The targets of one entry. With `legs: 3` the entry is three positions of the
+// same size, closed a third, two thirds and all of the way to `tp`: with a fixed
+// target in dollars (`tpUsd: 3`) that is $1, $2 and $3 whatever the stop is;
+// without one it is 1R, 2R and 3R. Otherwise one position at `tp`.
+export function targetsFor(dir, entry, risk, tp, opt = OB1) {
+  if (opt.legs !== 3) return [{ k: 0, tp }];
+  const step = opt.tpUsd > 0 ? opt.tpUsd / 3 : risk;
+  return [1, 2, 3].map((k) => ({ k, tp: entry + dir * k * step }));
+}
+
+// Backtest over closed 1m candles. Inside the entry candle the stop counts as
+// soon as it is touched, a target (and the break-even trigger) only when the
+// candle also closes beyond it. Each position of an entry is returned as its
+// own trade (`leg` 1, 2, 3; 0 for a single position); a new entry waits until
+// every position of the last one has closed.
+export function runOb(c, opt = OB1) {
+  const n = c.length;
+  const trades = [];
+  let pos = null;
+  // Close one position of the entry at `price`.
+  const closeLeg = (leg, price, i) => {
+    leg.done = true;
+    trades.push({
+      dir: pos.dir, signalTime: pos.signalTime, time: pos.time, entry: pos.entry, stop: pos.stop, risk: pos.risk, tp: leg.tp, leg: leg.k,
+      be: pos.be, exit: price, exitTime: c[i].t, r: (pos.dir * (price - pos.entry)) / pos.risk - opt.cost / pos.risk,
+    });
+  };
+  const closeAll = (price, i) => {
+    for (const leg of pos.legs) if (!leg.done) closeLeg(leg, price, i);
+    pos = null;
+  };
+  const manage = (i, fresh) => {
+    const bar = c[i];
+    const d = pos.dir;
+    if (d > 0 ? bar.l <= pos.stop : bar.h >= pos.stop) return closeAll(fresh ? pos.stop : d > 0 ? Math.min(bar.o, pos.stop) : Math.max(bar.o, pos.stop), i);
+    const reach = d > 0 ? (fresh ? bar.c : bar.h) : fresh ? bar.c : bar.l; // the best price that surely came after the entry
+    for (const leg of pos.legs) if (!leg.done && d * (reach - leg.tp) >= 0) closeLeg(leg, leg.tp, i);
+    if (pos.legs.every((leg) => leg.done)) {
+      pos = null;
+      return;
+    }
+    const be = pos.be ? null : breakEvenFor(d, pos.entry, pos.risk, opt);
+    if (be && d * (reach - pos.entry) >= be.trigger) {
+      pos.be = true;
+      pos.stop = be.stop;
+      // The candle went far enough to move the stop and then closed back through it.
+      if (d * (bar.c - pos.stop) <= 0) closeAll(pos.stop, i);
+    }
+  };
+  const cond = opt.trend15 || opt.trend1h || opt.minSl > 0 || opt.stoch ? conditions(c, opt) : null;
+  for (let i = opt.warmup; i < n - 1; i++) {
+    if (pos) {
+      // No new entry in a candle that also closed a trade: inside one candle the
+      // order of events is unknown, and entering at a price from before the exit
+      // would be trading with hindsight.
+      manage(i, false);
+      continue;
+    }
+    const s = setupOf(c[i - 2], c[i - 1], opt);
+    if (!s) continue;
+    if (cond && cond.blocked(i - 1, s)) continue;
+    if (opt.confirm && !opt.confirm(i - 1, s.dir)) continue; // an extra condition on candle 2, for research
+    const bar = c[i];
+    if (!(s.dir > 0 ? bar.h > s.level : bar.l < s.level)) continue;
+    const entry = s.dir > 0 ? Math.max(bar.o, s.level) : Math.min(bar.o, s.level);
+    const x = exitsFor(s.dir, entry, s.stop, opt);
+    if (!(x.risk >= opt.minRisk)) continue;
+    pos = { dir: s.dir, signalTime: c[i - 1].t, time: bar.t, entry, stop: x.stop, risk: x.risk, legs: targetsFor(s.dir, entry, x.risk, x.tp, opt).map((t) => ({ ...t, done: false })) };
+    manage(i, true);
+  }
+  return trades;
+}
+# END OF FILE: shared/ob1m.js
+
+
+==============================================================================
+11. RESULTS
+==============================================================================
+
+All backtests include a cost per trade. None is a promise of future results.
+"first part / last part" = the rules were looked at on the first part; the last part is the check on unseen data.
+
+A. INDICATOR ENGINE, backtest
+   Script scripts/research.js. Binance XAUUSDT, 2026-05-28 to 2026-11-24 (6 months), cost $0.30 per trade.
+   First part = first 4 months, last part = from 2026-09-25. "Wins" = trades that did not end at the stop.
+
+   Timeframe   Trades   Wins   Net        First part   Last part   Max drawdown
+   5m          2097     41%    -243.3R    -154.5R      -88.8R      285R
+   15m          597     43%     +36.8R     +15.3R      +21.5R       30R
+   1h           172     39%      +2.3R      -2.6R       +4.9R       16R
+   4h            39     49%     +10.4R      +5.8R       +4.6R        4R
+
+   Same engine with one order-flow rule added (not used live):
+   Rule "va" (close outside yesterday's value area in the trade direction)
+   5m          1008     42%     -47.4R     -55.3R       +7.8R       90R
+   15m          421     44%     +37.1R     +14.7R      +22.4R       27R
+   1h           135     41%      +6.6R      -4.4R      +11.0R       14R
+   4h            30     53%     +11.2R      +5.6R       +5.7R        4R
+   Rule "delta" (signal candle's delta on our side):  5m -205.3R, 15m -20.4R, 1h -9.8R, 4h +10.6R
+   Rule "cvd" (10-candle CVD on our side):            5m -307.6R, 15m +32.0R (first +30.4R, last +1.6R), 1h -2.3R, 4h +10.7R
+   Rule "vol" (volume above 1.2 x the 20-candle average): 5m -237.7R, 15m +25.1R (first +30.4R, last -5.3R), 1h -20.4R, 4h +4.1R
+   Only "va" improved the average result per trade on all four timeframes.
+
+   Live result of engine A: not measured. data/events.json holds 25 logged events; no tally was made.
+   Telegram delivery: not measured (Telegram is not configured on this installation).
+
+B. AI
+   not measured. No API key was ever set; the call has not run against the real API.
+
+C. T1 TREND STRATEGY
+   Script scripts/trend.js. Exness XAUUSD 15m candles, 2023-11-20 to 2026-11-24, cost $0.30 per trade.
+   The rule was chosen from 375 candidates using the first two years only.
+   First two years:  486 trades, 43% wins, +62.2R, max drawdown 10.4R.
+   Last year (check): 240 trades, 35% wins, +34.6R, max drawdown 12R. (The site, which keeps adding candles, showed 241 trades, +35.9R on 2026-11-25.)
+   About 4.6 trades a week, average win +1.36R, average loss -0.71R, longest losing run 8.
+   Still positive at $0.50 cost. The first year of the three was almost flat.
+   Paper test (forward), started 2026-11-25: 1 closed trade, +0.59R. Too few to judge.
+
+D. STRATEGY 2 (sweep + MSS)
+   Script scripts/strategy2.js and scripts/probe-mss.js. Exness XAUUSD 1m, 6 months to 2026-11-24, cost $0.30 per trade.
+   Current rule (1H + 4H trend, MSS level from the sweep leg, TP $20): 131 trades, 29% wins, -20.9R.
+   Same, 30m sweeps only: 58 trades, 38% wins, +6.3R.
+   Earlier MSS reading (newest swing): 166 trades, 28%, -33.0R. With TP $15: 169 trades, 35%, -26.6R.
+   No trend filter: 415 trades, 32%, -28.5R.
+   CISD allowed as a second trigger, 1H + 4H trend: 200 trades, 34%, -5.0R.
+   First version (MSS or CISD, limit order at the zone edge): 599 trades, 32%, -38R.
+   The trader's own take / skip answers (66): take 24 -> 13 wins; skip 42 -> 0 wins of 41 closed. These answers were given on a page that shows what happened next, so they are not evidence of anything. Blind test: not measured.
+
+E. STRATEGY 1 (order-block retest)
+   Script scripts/strategy1.js. Binance XAUUSDT, 6 months, weekends removed, cost $0.30.
+   4H order blocks: 136 trades, 34% wins, -2.1R.
+   1H order blocks in the 4H direction: 203 trades, 29% wins, -32.1R.
+
+F. OB1 BOT RULE
+   Exness XAUUSD 1m, 6 months to 2026-11-25, spread $0.22 per position (measured live: $0.221), 0.01 lot per position.
+   Figures are "first 4 months, then last 2 months".
+   Bare rule, both directions, TP 3R, no conditions:                     -$1,528, then -$744.
+   Bare rule, TP $3, break-even at +$1 to +$0.5 (266 trades a day):      -$5,014, then -$2,332.
+   Bare rule, TP $2, same break-even:                                    -$7,036, then -$3,183.
+   72 entry / stop / target versions of the bare rule: 0 profitable.
+   Settings in use (15m + 1H trend, size >= $3, 3 positions 1R/2R/3R, break-even at 2R to +$0.5):
+       about 20 entries a day, +$453, then -$168. Max drawdown $1,345. Worst day -$199.
+   Same conditions with dollar targets:
+       3 positions $1/$2/$3, break-even at $2:   -$4,006, then -$1,132
+       3 positions $2/$4/$6, break-even at $4:   -$1,792, then -$425
+       3 positions $3/$6/$9, break-even at $6:     -$285, then -$203
+       1 position TP $3, break-even at $2:         -$849, then -$177
+       1 position TP $3, no break-even:            -$856, then -$147
+   The bot page's own 30-day reference run for the settings in use: 1,332 position results, 44% wins, +$521.82.
+   Demo account, live, one day (2026-11-25, settings were changed several times during the day):
+       33 closed positions, 24 wins, +$59.87. Balance $565.54 at 19:00 UTC+7. One day is far too little to judge.
+
+G. EMA20 PULLBACK SCALP (not used)
+   Script scripts/scalp.js. First part 2,028 trades, -128.3R. Last part 1,036 trades, -35.9R.
+
+
+==============================================================================
+12. KNOWN PROBLEMS
+==============================================================================
+
+Signal engine (A)
+  - It loses on 5m in the backtest (-243R in 6 months). 15m, 1h and 4h are positive but small; 1h and 4h have too few trades to trust.
+  - The higher-timeframe trend is only +1 / -1 in the score. A BUY can open while the HTF is flat.
+  - Order-flow confirmation is written and tested but not connected to the live signals. Only the "va" rule helped on all timeframes.
+  - The engine recomputes from the newest 1000 candles each time. Older signals drop out of the list as the window moves, and statistics on the Signals page cover only that window. There is no permanent trade record besides the 500-event log.
+  - Inside a candle the order of events is not known. The code assumes the stop came first, which makes results slightly worse than reality, never better.
+  - News filter, session filter, ADX filter, price-distance "too late" rule, trailing stop, time-based exit: not built.
+  - On Exness prices a candle close is found by polling, so a signal can appear a few seconds (up to about 15) after the true close. Exness volume is a tick count.
+  - Order-flow levels come from Binance volume even when the chart shows Exness prices; they are shifted by the price gap between the venues, which is an approximation.
+  - Footprint (trade-by-trade) data: not built. Binance keeps only about 2 days of trades, so it would have to be collected going forward.
+
+AI
+  - Never run with a real key. Advisory only: it cannot block or create a signal. No multi-model vote, no confidence threshold. Not built: using the AI to study why trades hit SL or TP (the trader's intended use).
+  - The prompt tells the model "entry when at least 4 of 5 conditions agree", which is a simplification of the score rule in section 2.
+
+Strategy 1 and Strategy 2
+  - Every mechanical version tested loses or is near zero. The trader's discretionary filters are not captured.
+  - Open points never confirmed with the trader: how large the 1m swing for the MSS must be (2 candles each side is used); the order block as "the whole range of the last opposite 1m candle"; the EMA50 as the definition of the 1H / 4H trend.
+  - The Review page is not blind (it shows neighbouring outcomes). A blind or forward review: not built.
+
+T1
+  - Positive in backtest on unseen data, but the forward paper test has 1 closed trade. It needs about 40 to 50 trades before it says anything.
+  - Wider stop (2.5 x ATR, about $22 at current prices) and longer holding time than the trader is used to.
+
+OB1 bot
+  - The rule loses in backtest without the trend and size conditions, and is mixed with them (+$453 then -$168). Small fixed targets lose heavily because the $0.22 spread is a large part of them.
+  - Demo accounts only (the code refuses any account whose is_demo flag is not true). Real-money trading: not built, by decision.
+  - Break-even move with 3 positions was fixed on 2026-11-25 (a position closing at its target at the same moment made the broker refuse the change for all). The fix moved a held stop to the broker on retry; the immediate move at 2R has not yet been seen working on the live demo.
+  - The three orders of one entry are sent one after another over several seconds; fills differed by up to $0.26.
+  - Dollar targets for 3 positions are coded and tested but not switched on.
+  - The bot stops when the server stops. Only one copy of the server may run (a lock file enforces this).
+
+Hosting and access
+  - The server listens on 127.0.0.1. Password login for remote visitors exists; a public address (tunnel or a hosted server) is not finished.
+  - No user accounts, no subscriptions, no database.
+  - Secrets sit in data/settings.json as plain JSON (file mode 600).
+
+Documentation
+  - README.md was written early and was not checked against the later features. Trust the code.
